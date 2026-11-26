@@ -20,21 +20,18 @@ namespace PentaBrick.View
             holder.style.left = holder.style.right = 16;
             holder.style.alignItems = Align.Center;
             int expandedRows = expandedView == null ? 0 : state.Puzzle.Views[(int)expandedView.Value].GetLength(0);
-            holder.style.top = (portrait ? 340 : 126) + (expandedView == null ? 0 : 28 * expandedRows + 64);
+            holder.style.top = (portrait ? 308 : 126) + (expandedView == null ? 0 : 28 * expandedRows + 64);
             center.Add(holder);
             var card = new VisualElement { name = "tutorial-card" };
             card.style.width = Length.Percent(100);
             card.style.maxWidth = 420;
-            card.style.backgroundColor = PanelColor;
-            card.style.borderTopLeftRadius = card.style.borderTopRightRadius = card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = 14;
-            card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = 14;
-            Glass(card);
-            Border(card, SelectColor, 2);
+            card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = 16;
+            Sheet(card, true);
             holder.Add(card);
 
             var head = Row(card);
             head.style.alignItems = Align.Center;
-            Text(head, $"튜토리얼 {tutorial.Index + 1} / {tutorial.Count}", 11, true, SelectColor).style.marginRight = 10;
+            Text(head, $"튜토리얼 {tutorial.Index + 1} / {tutorial.Count}", 11, true, DimColor).style.marginRight = 10;
             Text(head, step.Title, 16, true).style.flexGrow = 1;
             Btn(head, "그만하기", () => Show(UiScreen.Main)).name = "tutorial-stop";
             Text(card, step.Text, 13).style.marginTop = 6;
@@ -50,10 +47,14 @@ namespace PentaBrick.View
             {
                 var play = Btn(buttons, "게임 시작하기", () => Show(UiScreen.DifficultySelect));
                 play.name = "tutorial-play";
-                play.style.backgroundColor = SelectColor;
-                play.style.color = Color.white;
+                Primary(play);
             }
-            else if (step.IsManual) Btn(buttons, "다음 →", () => { tutorial.Next(state); dirty = true; }).name = "tutorial-next";
+            else if (step.IsManual)
+            {
+                var next = Btn(buttons, "다음", () => { tutorial.Next(state); dirty = true; });
+                next.name = "tutorial-next";
+                Primary(next);
+            }
             else Text(buttons, "▶ 직접 해 보세요", 12, true, DimColor);
         }
 
@@ -97,18 +98,21 @@ namespace PentaBrick.View
             card.style.flexShrink = 0;
             card.AddToClassList("blueprint-card");
             card.style.marginLeft = card.style.marginRight = 2;
-            card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = 5;
+            card.style.marginTop = card.style.marginBottom = 2;
+            card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = portrait ? 4 : 7;
             card.style.backgroundColor = CardColor;
-            card.style.borderTopLeftRadius = card.style.borderTopRightRadius = card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = 8;
-            Border(card, wrong ? BadColor : selected ? SelectColor : match ? GoodColor : LineColor, 2);
-            if (match) { card.AddToClassList("match"); GlowRing(card, GoodColor); }
+            Round(card, 6);
+            Border(card, wrong ? BadColor : selected ? SelectColor : match ? GoodColor : Ink(0.2f), wrong || selected || match ? 2 : 1);
+            if (match) card.AddToClassList("match");
             if (wrong) card.AddToClassList("wrong");
             if (selected) card.AddToClassList("selected");
             parent.Add(card);
-            Text(card, BlueprintNames[(int)dir], 8, true, selected ? SelectColor : DimColor).style.marginBottom = 3;
-            if (match) AddCornerBadge(card, "OK", GoodColor);
+            var caption = Text(card, BlueprintNames[(int)dir], portrait ? 10 : 12, true, wrong ? BadColor : selected ? TextColor : DimColor);
+            caption.style.marginBottom = portrait ? 3 : 5;
+            if (match) AddCornerBadge(card, "일치", GoodColor);
+            if (wrong) AddCornerBadge(card, "다름", BadColor);
             int size = Mathf.Max(target.GetLength(0), target.GetLength(1));
-            Grid(card, null, target, Mathf.Max(6, (portrait ? 34 : 40) / size));
+            Grid(card, null, target, Mathf.Max(7, CardGrid / size));
         }
 
         /// <summary>펼친 평면도 카드: HUD 바로 아래 가운데에 크게. 내 모형 표시를 켰으면 나란히.</summary>
@@ -117,18 +121,16 @@ namespace PentaBrick.View
             var holder = new VisualElement { pickingMode = PickingMode.Ignore };
             holder.style.position = Position.Absolute;
             holder.style.left = holder.style.right = 0;
-            holder.style.top = portrait ? 300 : 126;
+            holder.style.top = portrait ? 268 : 126;
             holder.style.alignItems = Align.Center;
             center.Add(holder);
 
             var card = new VisualElement { name = "view-expanded" };
             card.style.flexDirection = FlexDirection.Row;
-            card.style.backgroundColor = PanelColor;
-            card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = 10;
-            card.style.borderTopLeftRadius = card.style.borderTopRightRadius = card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = 10;
-            Border(card, SelectColor, 2);
+            card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = 12;
+            Sheet(card, true);
             holder.Add(card);
-            Grid(card, $"{BlueprintNames[(int)dir]} · 목표", state.Puzzle.Views[(int)dir], 22);
+            Grid(card, BlueprintNames[(int)dir], state.Puzzle.Views[(int)dir], 22);
             if (state.ShowMine) Grid(card, "내 모형", Projection.Project(state.Model, dir), 22);
         }
 
@@ -138,7 +140,7 @@ namespace PentaBrick.View
             parent.Add(box);
             if (caption != null)
             {
-                Text(box, caption, 11, false, DimColor).style.marginBottom = 4;
+                Text(box, caption, 12, true, parent.childCount > 1 ? DimColor : TextColor).style.marginBottom = 6;
                 if (parent.childCount > 1) box.style.marginLeft = 14;
             }
             for (int r = 0; r < view.GetLength(0); r++)
@@ -198,7 +200,8 @@ namespace PentaBrick.View
             tray.style.paddingLeft = tray.style.paddingRight = portrait ? 6 : 12;
             tray.style.paddingTop = portrait ? 10 : 12;
             tray.style.paddingBottom = 14;
-            Glass(tray);
+            Sheet(tray);
+            Round(tray, 12);
             VisualElement chips = portrait ? DockGroup(tray, "블록 인벤토리", true) : null;
             var tools = DockGroup(tray, "BUILD TOOLS");
             ToolButton(tools, "tool-place", Icon.Place, "놓기 (Q)", Tool.Place);
@@ -215,8 +218,11 @@ namespace PentaBrick.View
             var judge = DockGroup(tray, "READY TO SOLVE?", portrait); // 세로: 제출 줄을 따로 둬서 줄바꿈 높이가 정확하다
             var impossible = TrayButton(judge, "impossible", "불가능", state.DeclareImpossible, CardColor, TextColor);
             impossible.tooltip = "만들 수 없는 문제라고 선언 (맞으면 +2, 틀리면 −2, 다시 도전 없음)";
+            impossible.style.marginRight = 8;
             impossible.SetEnabled(playing);
-            var submit = TrayButton(judge, "submit", "정답 확인", state.Submit, new Color32(0x8b, 0xe9, 0x9a, 255), PageColor);
+            // 비활성일 때 먹 바탕을 흐리면 회색 판에 흰 글자가 되어 읽히지 않는다: 불가능 버튼처럼 흰 바탕으로 흐린다.
+            var submit = state.CanSubmit ? TrayButton(judge, "submit", "정답 확인", state.Submit, SelectColor, PageColor)
+                : TrayButton(judge, "submit", "정답 확인", state.Submit, CardColor, TextColor);
             submit.AddToClassList("arcade-submit");
             submit.tooltip = "지금 모형을 제출 (정답 +1, 오답은 감점 없이 다시 도전)";
             submit.style.minWidth = portrait ? 124 : 144;
@@ -240,8 +246,9 @@ namespace PentaBrick.View
             if (state.Tool != tool) return;
             button.AddToClassList("selected");
             Border(button, SelectColor, 2);
-            GlowRing(button, SelectColor);
-            button.style.backgroundColor = new Color(SelectColor.r, SelectColor.g, SelectColor.b, 0.25f);
+            button.style.backgroundColor = SelectColor;
+            button.RemoveAt(0); // 아이콘을 용지색으로 다시 그린다
+            button.Insert(0, Icons.Make(icon, 22, PageColor));
         }
 
         /// <summary>색 칩: 동그란 색 버튼. 색별 개수 제한은 없다.</summary>
@@ -258,8 +265,7 @@ namespace PentaBrick.View
             KeyBadge(chip, slot.ToString()); // 숫자 키는 색 번호가 아니라 이 문제의 색 순서
             chip.style.backgroundColor = (Color)ColorValues[color];
             bool selected = state.Color == color;
-            Border(chip, selected ? Color.white : PanelColor, 3);
-            if (selected) { chip.AddToClassList("selected"); chip.AddToClassList("slot-selected"); GlowRing(chip, ColorValues[color]); }
+            if (selected) { chip.AddToClassList("selected"); chip.AddToClassList("slot-selected"); Border(chip, TextColor, 3); GlowRing(chip, TextColor); }
             parent.Add(chip);
         }
 
@@ -274,11 +280,9 @@ namespace PentaBrick.View
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
             button.style.color = textColor;
             button.style.backgroundColor = background;
-            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 12;
+            Round(button, 10);
             button.AddToClassList("tactile");
-            Bevel(button, background);
-            button.style.backgroundImage = new StyleBackground(panelSheen);
-            button.style.unityBackgroundImageTintColor = Color.white;
+            Bevel(button, background == SelectColor || background == CardColor ? CardColor : background);
             parent.Add(button);
             return button;
         }
@@ -324,26 +328,24 @@ namespace PentaBrick.View
                 return;
             }
 
-            var box = Modal(420);
+            var box = Modal(portrait ? 420 : 340);
             resultPopupShown = true;
             modalOverlay.pickingMode = PickingMode.Ignore; // 상자 밖은 통과: 평면도 카드와 카메라 회전은 그대로 쓴다
-            modalOverlay.style.backgroundColor = new Color(0, 0, 0, 0.35f);
+            modalOverlay.style.backgroundColor = Color.clear; // 방금 쌓은 모형이 그대로 보이게 어둡게 덮지 않는다
+            if (!portrait)
+            {
+                // 가로 화면: 가운데 모형을 가리지 않게 층 선택 자리(오른쪽)로 비켜 선다.
+                modalOverlay.style.alignItems = Align.FlexEnd;
+                modalOverlay.style.paddingRight = 22;
+                modalOverlay.style.paddingTop = 40;
+            }
             box.name = "result";
             box.style.alignItems = Align.Center;
-            box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = 16;
-            Color accent = good ? GoodColor : retry ? SelectColor : BadColor;
-            Border(box, accent, 2);
-            if (good)
-            {
-                BuildClearEmblem(box);
-                var clear = Text(box, "STAGE CLEAR!", portrait ? 32 : 38, true, new Color32(0xff, 0xd8, 0x70, 255));
-                UseFont(clear, "Fredoka-Static");
-                clear.AddToClassList("game-title");
-                BuildConfetti(modalOverlay);
-            }
-            else Text(box, "TRY AGAIN", 30, true, accent).style.letterSpacing = 2;
-            Text(box, title, good ? 16 : 20, true, accent);
-            if (!retry) Text(box, points, 40, true).style.marginTop = 4;
+            Color accent = good ? GoodColor : retry ? TextColor : BadColor;
+            if (good) Stamp(box, "STAGE CLEAR!", GoodColor);
+            else Stamp(box, "TRY AGAIN", BadColor);
+            Text(box, title, 18, true, accent);
+            if (!retry) UseFont(Text(box, points, 44, true), "SpaceGrotesk-Static");
             foreach (string note in notes)
             {
                 var label = Text(box, note, 12, false, DimColor);
@@ -355,12 +357,15 @@ namespace PentaBrick.View
             {
                 var stats = Row(box);
                 stats.style.marginTop = 14;
-                ResultStat(stats, "TIME", $"{seconds / 60:00}:{seconds % 60:00}");
-                ResultStat(stats, "BLOCKS", state.UsedTotal.ToString());
-                ResultStat(stats, "HEIGHT", state.Puzzle.Height.ToString());
+                stats.style.alignSelf = Align.Stretch;
+                stats.style.borderTopWidth = stats.style.borderBottomWidth = 1;
+                stats.style.borderTopColor = stats.style.borderBottomColor = Ink(0.2f);
+                ResultStat(stats, "시간", $"{seconds / 60:00}:{seconds % 60:00}");
+                ResultStat(stats, "블록", state.UsedTotal.ToString());
+                ResultStat(stats, "높이", state.Puzzle.Height.ToString());
             }
             var buttons = Row(box);
-            buttons.style.marginTop = 16;
+            buttons.style.marginTop = 18;
             buttons.style.alignItems = Align.Center;
             buttons.style.flexWrap = Wrap.Wrap;
             buttons.style.justifyContent = Justify.Center;
@@ -371,11 +376,12 @@ namespace PentaBrick.View
             }
             else
             {
-                TrayButton(buttons, "result-next", state.Mode == null ? "다음 샘플" : "다음 문제", state.NewPuzzle, GoodColor, Color.black).style.marginRight = 8;
+                TrayButton(buttons, "result-next", state.Mode == null ? "다음 샘플" : "다음 문제", state.NewPuzzle, SelectColor, PageColor).style.marginRight = 8;
                 if (state.CanReveal) TrayButton(buttons, "result-reveal", "답 확인하기", state.Reveal, CardColor, TextColor).style.marginRight = 8;
                 if (state.Mode != null) IconButton(buttons, "result-copy", Icon.Link, "문제 코드 복사", CopyShare);
                 IconButton(buttons, "result-home", Icon.Home, "메인으로", () => Show(UiScreen.Main));
             }
+            foreach (var child in buttons.Children()) child.style.marginTop = child.style.marginBottom = 4;
             if (codeMessage != "") Text(box, codeMessage, 11, false, DimColor).style.marginTop = 8;
         }
 
@@ -395,8 +401,7 @@ namespace PentaBrick.View
             strip.style.flexWrap = Wrap.Wrap;
             strip.style.paddingLeft = strip.style.paddingRight = 12;
             strip.style.paddingTop = strip.style.paddingBottom = 8;
-            Glass(strip);
-            Round(strip, 14);
+            Sheet(strip, true);
             Border(strip, border, 2);
             return strip;
         }
@@ -404,14 +409,14 @@ namespace PentaBrick.View
         /// <summary>답 확인 중: 정답 모형과 내가 배치한 모형을 번갈아 보고, 다음 문제로 넘어간다.</summary>
         private void BuildRevealStrip()
         {
-            var strip = ResultStrip(SelectColor);
+            var strip = ResultStrip(TextColor);
             var toggle = Row(strip);
             toggle.style.alignItems = Align.Center;
             toggle.style.marginTop = toggle.style.marginBottom = 4;
             if (state.Puzzle.Answer != null)
             {
                 var answer = TrayButton(toggle, "result-show-answer", "정답 모형 보기", state.ShowAnswer,
-                    state.ShowingAnswer ? SelectColor : CardColor, state.ShowingAnswer ? PageColor : TextColor);
+                    state.ShowingAnswer ? GridMinor : CardColor, TextColor); // 켜진 쪽은 모눈색: 먹색 "다음" 버튼과 구분
                 if (state.ShowingAnswer) answer.AddToClassList("selected");
             }
             else
@@ -422,13 +427,13 @@ namespace PentaBrick.View
                 reason.style.marginRight = 8;
             }
             var mine = TrayButton(toggle, "result-show-mine", "내가 배치한 모형 보기", state.ShowMyModel,
-                !state.ShowingAnswer ? SelectColor : CardColor, !state.ShowingAnswer ? PageColor : TextColor);
+                !state.ShowingAnswer ? GridMinor : CardColor, TextColor);
             if (!state.ShowingAnswer) mine.AddToClassList("selected");
             var actions = Row(strip);
             actions.style.alignItems = Align.Center;
             actions.style.marginLeft = 8;
             actions.style.marginTop = actions.style.marginBottom = 4;
-            TrayButton(actions, "result-next", state.Mode == null ? "다음 샘플" : "다음 문제", state.NewPuzzle, GoodColor, Color.black).style.marginRight = 6;
+            TrayButton(actions, "result-next", state.Mode == null ? "다음 샘플" : "다음 문제", state.NewPuzzle, SelectColor, PageColor).style.marginRight = 6;
             if (state.Mode != null) IconButton(actions, "result-copy", Icon.Link, "문제 코드 복사", CopyShare);
             IconButton(actions, "result-home", Icon.Home, "메인으로", () => Show(UiScreen.Main));
         }
@@ -456,12 +461,13 @@ namespace PentaBrick.View
             var label = new Label(notice) { name = "notice", pickingMode = PickingMode.Ignore };
             label.style.fontSize = 13;
             label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            label.style.color = (Color)new Color32(0xff, 0xd8, 0x70, 255);
-            label.style.backgroundColor = new Color(0.04f, 0.07f, 0.13f, 0.92f);
+            label.style.color = PageColor;
+            label.style.backgroundColor = TextColor;
             label.style.paddingLeft = label.style.paddingRight = 14;
             label.style.paddingTop = label.style.paddingBottom = 7;
-            Border(label, new Color(1f, 0.85f, 0.44f, 0.55f), 1);
-            Round(label, 10);
+            label.style.borderLeftWidth = 4;
+            label.style.borderLeftColor = (Color)ColorValues[3]; // 경고는 노랑 띠
+            Round(label, 6);
             holder.Add(label);
         }
 

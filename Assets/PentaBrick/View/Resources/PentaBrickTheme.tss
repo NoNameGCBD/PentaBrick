@@ -13,30 +13,72 @@ Button {
     transition-duration: 0.18s;
     transition-timing-function: ease-out-cubic;
 }
+/* 밝은 용지 위라 흰빛 대신 먹을 얇게 덮어 강조한다. */
 .mouse Button:hover:enabled {
     scale: 1.06 1.06;
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0.1);
+    -unity-background-image-tint-color: rgba(27, 42, 58, 0.06);
 }
 Button:active:enabled {
     scale: 0.93 0.93;
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0.22);
+    -unity-background-image-tint-color: rgba(27, 42, 58, 0.14);
     transition-duration: 0.05s;
 }
 
-/* 키보드·게임패드 탐색에서도 현재 버튼을 구분한다. */
+/* 키보드·게임패드 탐색에서도 현재 버튼을 구분한다. 버튼 테두리가 이미 먹색이라 파란 연필색으로. */
 Button:focus {
-    border-left-color: rgb(97, 216, 232);
-    border-right-color: rgb(97, 216, 232);
-    border-top-color: rgb(97, 216, 232);
-    border-bottom-color: rgb(97, 216, 232);
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0.15);
+    border-left-color: rgb(59, 130, 246);
+    border-right-color: rgb(59, 130, 246);
+    border-top-color: rgb(59, 130, 246);
+    border-bottom-color: rgb(59, 130, 246);
+    -unity-background-image-tint-color: rgba(59, 130, 246, 0.12);
 }
+Button:disabled { opacity: 0.4; }
 
-.game-title { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5); }
+.game-title { text-shadow: 3px 4px 0 rgba(27, 42, 58, 0.18); }
 .tactile { transition-property: translate, scale, -unity-background-image-tint-color; transition-duration: 0.13s; }
 .mouse .tactile:hover:enabled { translate: 0 -2px; scale: 1.03 1.03; }
-.tactile:active:enabled { translate: 0 1px; scale: 0.97 0.97; transition-duration: 0.05s; }
+.tactile:active:enabled { translate: 0 2px; scale: 0.97 0.97; transition-duration: 0.05s; }
 .slot-selected { translate: 0 -2px; }
 .arcade-submit { font-size: 17px; }
 .mouse .arcade-submit:hover:enabled { scale: 1.05 1.05; }
 .blueprint-card { transition-property: scale, -unity-background-image-tint-color; transition-duration: 0.15s; }
+
+/* 설정 창의 기본 컨트롤을 먹선 말투로: 이름은 왼쪽, 조작은 오른쪽 끝에 한 줄로 맞춘다. */
+#settings .unity-base-field { margin-left: 0; margin-right: 0; min-height: 32px; align-items: center; }
+#settings .unity-base-field__label { flex-grow: 1; min-width: 0; color: rgb(27, 42, 58); font-size: 13px; }
+#settings .unity-toggle__input { flex-grow: 0; flex-shrink: 0; flex-basis: auto; }
+#settings .unity-toggle__checkmark {
+    width: 22px; height: 22px;
+    background-color: rgb(255, 255, 255);
+    border-left-width: 2px; border-right-width: 2px; border-top-width: 2px; border-bottom-width: 2px;
+    border-left-color: rgb(27, 42, 58); border-right-color: rgb(27, 42, 58); border-top-color: rgb(27, 42, 58); border-bottom-color: rgb(27, 42, 58);
+    border-top-left-radius: 5px; border-top-right-radius: 5px; border-bottom-left-radius: 5px; border-bottom-right-radius: 5px;
+}
+#settings .unity-toggle:checked .unity-toggle__checkmark { background-color: rgb(27, 42, 58); -unity-background-image-tint-color: rgb(230, 236, 238); }
+#settings .unity-toggle:disabled { opacity: 0.4; }
+#settings .unity-slider .unity-base-field__input { flex-grow: 0; width: 150px; }
+#settings .unity-base-slider__tracker {
+    height: 4px; margin-top: -2px;
+    background-color: rgba(27, 42, 58, 0.25);
+    border-left-width: 0; border-right-width: 0; border-top-width: 0; border-bottom-width: 0;
+}
+#settings .unity-base-slider__dragger {
+    width: 18px; height: 18px; margin-top: -9px;
+    background-color: rgb(27, 42, 58);
+    border-left-width: 0; border-right-width: 0; border-top-width: 0; border-bottom-width: 0;
+    border-top-left-radius: 9px; border-top-right-radius: 9px; border-bottom-left-radius: 9px; border-bottom-right-radius: 9px;
+}
+
+/* 문제 코드 입력 칸: 옆의 열기 버튼과 같은 높이·먹선. 커서가 들어오면 포커스와 같은 파란 연필색. */
+#code-field { margin-left: 0; margin-right: 0; }
+#code-field .unity-base-text-field__input {
+    height: 40px; padding-left: 10px; font-size: 15px;
+    color: rgb(27, 42, 58);
+    background-color: rgb(255, 255, 255);
+    border-left-width: 2px; border-right-width: 2px; border-top-width: 2px; border-bottom-width: 2px;
+    border-left-color: rgba(27, 42, 58, 0.35); border-right-color: rgba(27, 42, 58, 0.35); border-top-color: rgba(27, 42, 58, 0.35); border-bottom-color: rgba(27, 42, 58, 0.35);
+    border-top-left-radius: 8px; border-top-right-radius: 8px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;
+}
+#code-field:focus .unity-base-text-field__input {
+    border-left-color: rgb(59, 130, 246); border-right-color: rgb(59, 130, 246); border-top-color: rgb(59, 130, 246); border-bottom-color: rgb(59, 130, 246);
+}

@@ -14,17 +14,17 @@ namespace PentaBrick.View
         private void BuildTutorialPrompt()
         {
             var box = Modal(400);
-            Text(box, "PentaBrick에 오신 것을 환영합니다", 18, true);
-            Text(box, "처음이라면 튜토리얼에서 평면도 읽는 법, 블록 쌓기, 정답 제출과 불가능 선언을 3~5분 동안 익혀 보세요.", 13).style.marginTop = 8;
+            Text(box, "처음 오셨나요?", 18, true);
+            Text(box, "튜토리얼에서 평면도 읽기, 블록 쌓기, 제출과 불가능 선언을 3~5분 안에 익힐 수 있습니다.", 13).style.marginTop = 8;
             Text(box, "튜토리얼은 나중에 메인 화면이나 게임 중 Esc 메뉴에서 다시 볼 수 있습니다.", 12, false, DimColor).style.marginTop = 6;
             var buttons = Row(box);
             buttons.style.marginTop = 16;
             buttons.style.justifyContent = Justify.FlexEnd;
             Btn(buttons, "건너뛰기", SkipTutorial).name = "tutorial-skip";
+            buttons[0].style.marginRight = 8;
             var start = Btn(buttons, "튜토리얼 시작", StartTutorial);
             start.name = "tutorial-start";
-            start.style.backgroundColor = SelectColor;
-            start.style.color = Color.white;
+            Primary(start);
         }
 
         /// <summary>일시정지 창: 제목은 문제 이름, 큰 버튼 두 개, 아이콘 줄, 조작법.</summary>
@@ -36,8 +36,7 @@ namespace PentaBrick.View
             Text(box, PuzzleName(), 18, true).style.marginBottom = 14;
             var resume = MenuButton(box, "계속하기", () => menuOpen = false);
             resume.name = "pause-resume";
-            resume.style.backgroundColor = GoodColor;
-            resume.style.color = Color.black;
+            Primary(resume);
             MenuButton(box, state.Mode == null ? "다음 샘플" : "새 문제",
                 () => LeavePuzzle("이 문제를 버리고 새 문제로 넘어가시겠습니까?", state.NewPuzzle)).name = "pause-next";
 
@@ -53,10 +52,13 @@ namespace PentaBrick.View
             if (codeMessage != "") Text(box, codeMessage, 11, false, DimColor).style.marginTop = 6;
 
             var help = Text(box, Application.isMobilePlatform
-                ? "탭: 선택한 도구 · 한 손가락 드래그: 회전 · 두 손가락 벌리기/모으기: 확대/축소"
-                : "좌클릭: 선택한 도구 · 우클릭: 지우기 · 드래그: 회전 · 휠: 확대/축소\n" +
-                  "1~6: 색 · Q/E: 놓기/지우기 · Ctrl(⌘)+Z: 실행 취소", 10, false, DimColor);
-            help.style.marginTop = 14;
+                ? "탭하면 선택한 도구를 씁니다.\n한 손가락으로 끌어 돌리고, 두 손가락으로 확대합니다."
+                : "왼쪽 클릭은 선택한 도구, 오른쪽 클릭은 지우기입니다.\n끌어서 돌리고 휠로 확대합니다. 1~6 색, Q 놓기, E 지우기, Ctrl(⌘)+Z 실행 취소.", 11, false, DimColor);
+            help.style.marginTop = 16;
+            help.style.paddingTop = 12;
+            help.style.alignSelf = Align.Stretch;
+            help.style.borderTopWidth = 1;
+            help.style.borderTopColor = Ink(0.15f);
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.unityTextAlign = TextAnchor.MiddleCenter;
         }
@@ -127,12 +129,32 @@ namespace PentaBrick.View
                 RefreshInput();
                 dirty = true;
             });
-            button.style.height = 34;
+            button.style.height = 42;
             button.style.alignSelf = Align.Stretch;
-            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 10;
+            button.style.fontSize = 15;
+            button.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Round(button, 8);
+            button.AddToClassList("tactile");
+            Bevel(button, CardColor);
             button.style.marginLeft = button.style.marginRight = 0;
-            button.style.marginBottom = 6;
+            button.style.marginBottom = 10;
             return button;
+        }
+
+        /// <summary>창의 기본 행동: 먹 바탕에 용지 글자.</summary>
+        private static void Primary(Button button)
+        {
+            button.style.backgroundColor = SelectColor;
+            button.style.color = PageColor;
+            Border(button, SelectColor, 2);
+        }
+
+        /// <summary>되돌릴 수 없는 행동: 빨강 바탕에 흰 글자.</summary>
+        private static void Danger(Button button)
+        {
+            button.style.backgroundColor = BadColor;
+            button.style.color = Color.white;
+            Border(button, BadColor, 1);
         }
 
         /// <summary>풀던 문제를 버리기 전에 묻는 확인 창.</summary>
@@ -147,10 +169,10 @@ namespace PentaBrick.View
             buttons.style.marginTop = 16;
             buttons.style.justifyContent = Justify.FlexEnd;
             Btn(buttons, "계속 풀기", () => CloseConfirm(false)).name = "confirm-stay";
+            buttons[0].style.marginRight = 8;
             var leave = Btn(buttons, "나가기", () => CloseConfirm(true));
             leave.name = "confirm-leave";
-            leave.style.backgroundColor = BadColor;
-            leave.style.color = Color.white;
+            Danger(leave);
         }
 
         /// <summary>메인 화면에서 Esc를 누르면 뜨는 게임 종료 확인 창.</summary>
@@ -162,10 +184,10 @@ namespace PentaBrick.View
             buttons.style.marginTop = 16;
             buttons.style.justifyContent = Justify.FlexEnd;
             Btn(buttons, "취소", () => { quitOpen = false; dirty = true; }).name = "quit-cancel";
+            buttons[0].style.marginRight = 8;
             var quit = Btn(buttons, "종료", Quit);
             quit.name = "quit-ok";
-            quit.style.backgroundColor = BadColor;
-            quit.style.color = Color.white;
+            Danger(quit);
         }
 
         private static void Quit()
@@ -183,81 +205,87 @@ namespace PentaBrick.View
             var page = Page();
             IconButton(Corner(page, true), "main-settings", Icon.Settings, "설정", OpenSettings);
             BuildBrandBlocks(page);
-            mainTagline = Text(page, "FIVE VIEWS. ONE SOLUTION.", 11, true, SelectColor);
-            mainTagline.style.letterSpacing = 3;
-            var title = Text(page, "PENTA BRICK", portrait ? 44 : 64, true);
+            var title = Text(page, "PENTA BRICK", portrait ? 46 : 72, true, TextColor);
             UseFont(title, "Fredoka-Static");
             title.AddToClassList("game-title");
-            title.style.marginBottom = 4;
             mainTitle = title;
-            mainSubtitle = Text(page, "다섯 시선을 하나의 모형으로.", 16, false, DimColor);
-            mainSubtitle.style.marginBottom = 28;
+            mainSubtitle = Text(page, "다섯 방향의 평면도를 보고 하나의 모형을 쌓으세요.", portrait ? 14 : 16, false, DimColor);
+            mainSubtitle.style.marginTop = 2;
+            mainSubtitle.style.marginBottom = 34;
             var play = BigButton(page, "플레이", "", () => Show(UiScreen.DifficultySelect));
             play.name = "main-play";
-            play.style.backgroundColor = SelectColor;
-            play.style.color = PageColor;
+            Primary(play);
             BigButton(page, "튜토리얼", "", StartTutorial).name = "main-tutorial";
-            if (state.Score != 0) Text(page, $"★ {state.Score}", 15, true, DimColor).style.marginTop = 18;
-            Text(page, "관찰하고 · 추론하고 · 쌓아보세요", 11, false, DimColor).style.marginTop = 22;
+            if (state.Score != 0) UseFont(Text(page, $"★ {state.Score}", 16, true, TextColor), "SpaceGrotesk-Static");
             UpdateMainPop(); // 다시 그려도 등장 효과가 진행 중이던 모습에서 이어진다
         }
 
-        /// <summary>모드 선택: 타일 네 개. 뒤로는 왼쪽 위, 문제 코드는 오른쪽 위 작은 창.</summary>
+        /// <summary>모드 선택: 타일 네 개. 각 타일은 그 모드의 바닥 격자를 모눈으로 그린다. 뒤로는 왼쪽 위, 문제 코드는 오른쪽 위.</summary>
         private void BuildDifficultySelect()
         {
             var page = Page();
             IconButton(Corner(page, false), "mode-back", Icon.Back, "메인으로 (Esc)", () => Show(UiScreen.Main));
             IconButton(Corner(page, true), "mode-code", Icon.Code, "문제 코드로 열기", () => { codeOpen = true; codeMessage = ""; dirty = true; });
-            Text(page, "CHOOSE YOUR CHALLENGE", 11, true, SelectColor).style.letterSpacing = 3;
-            Text(page, "모드 선택", 32, true).style.marginTop = 8;
-            Text(page, "작은 격자부터, 더 깊은 공간 추론까지", 13, false, DimColor).style.marginBottom = 24;
+            Text(page, "난이도", portrait ? 26 : 32, true).style.marginBottom = 22;
 
             var tiles = Row(page);
             tiles.style.flexWrap = Wrap.Wrap;
             tiles.style.justifyContent = Justify.Center;
+            tiles.style.alignItems = Align.FlexEnd;
             if (portrait) tiles.style.width = 2 * (140 + 16) + 8; // 세로 화면은 2×2(반올림에 밀려 줄이 바뀌지 않게 여유)
-            ModeTile(tiles, "mode-sample", "연습", $"샘플 {SamplePuzzles.All.Count}", () => Play(null));
+            ModeTile(tiles, "mode-sample", "연습", $"샘플 {SamplePuzzles.All.Count}문제", 3, () => Play(null));
             foreach (Difficulty difficulty in Enum.GetValues(typeof(Difficulty)))
             {
                 var d = difficulty;
                 var s = DifficultySettings.Get(d);
-                ModeTile(tiles, "mode-" + s.Key, s.Label, $"{s.Size}×{s.Size}", () => Play(d));
+                ModeTile(tiles, "mode-" + s.Key, s.Label, $"{s.Size}×{s.Size} 바닥", s.Size, () => Play(d));
             }
         }
 
-        private static void ModeTile(VisualElement parent, string name, string title, string detail, Action onClick)
+        /// <summary>모드 타일: 바닥 격자 그림(실제 칸 수), 이름, 크기. 연습은 블록 몇 개를 미리 놓아 둔 모습.</summary>
+        private static void ModeTile(VisualElement parent, string name, string title, string detail, int size, Action onClick)
         {
             var tile = new Button(onClick) { name = name, text = "" };
             tile.style.alignItems = Align.FlexStart;
-            tile.style.justifyContent = Justify.Center;
+            tile.style.justifyContent = Justify.FlexEnd;
             tile.style.paddingLeft = tile.style.paddingRight = 16;
-            int level = name == "mode-sample" ? 0 : name == "mode-easy" ? 1 : name == "mode-normal" ? 2 : 3;
-            Color accent = level == 0 ? SelectColor : level == 1 ? GoodColor : level == 2 ? (Color)ColorValues[3] : (Color)ColorValues[6];
-            var dots = Row(tile);
-            dots.pickingMode = PickingMode.Ignore;
-            for (int i = 0; i < 4; i++)
+            tile.style.paddingBottom = 14;
+            bool sample = name == "mode-sample";
+            var grid = new VisualElement { pickingMode = PickingMode.Ignore };
+            grid.style.flexGrow = 1;
+            grid.style.alignSelf = Align.Stretch;
+            grid.style.alignItems = Align.Center;
+            grid.style.justifyContent = Justify.Center;
+            tile.Add(grid);
+            const int span = 66; // 바닥 그림 한 변: 칸 수가 많을수록 칸이 작아져 촘촘해 보인다
+            int cell = span / size;
+            for (int r = 0; r < size; r++)
             {
-                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-                dot.style.width = dot.style.height = 12;
-                dot.style.marginRight = 5;
-                dot.style.backgroundColor = i <= level ? accent : LineColor;
-                Round(dot, 3);
-                dots.Add(dot);
+                var row = Row(grid);
+                row.pickingMode = PickingMode.Ignore;
+                for (int c = 0; c < size; c++)
+                {
+                    var square = new VisualElement { pickingMode = PickingMode.Ignore };
+                    square.style.width = square.style.height = cell;
+                    // 연습 타일만 블록 몇 개를 칠해 둔다: 아직 빈 바닥인 다른 모드와 구분된다.
+                    int color = sample && (r * size + c) % 4 == 1 ? (r + c) % 5 + 1 : 0;
+                    square.style.backgroundColor = (Color)ColorValues[color];
+                    Border(square, PanelColor, 1);
+                    Round(square, 2);
+                    row.Add(square);
+                }
             }
-            Text(tile, title, 22, true).style.marginTop = 18;
-            Text(tile, detail, 12, false, DimColor).style.marginTop = 4;
-            Text(tile, level == 0 ? "차근차근 익히기" : level == 1 ? "가볍게 시작하기" : level == 2 ? "추론에 집중하기" : "한계에 도전하기", 10, false, accent).style.marginTop = 10;
+            Text(tile, title, 22, true);
+            Text(tile, detail, 12, false, DimColor).style.marginTop = 2;
             tile.style.width = 140;
-            tile.style.height = 160;
+            tile.style.height = 168;
             tile.style.marginLeft = tile.style.marginRight = tile.style.marginTop = tile.style.marginBottom = 8;
-            tile.style.fontSize = 22;
             tile.style.unityFontStyleAndWeight = FontStyle.Bold;
             tile.style.color = TextColor;
             tile.style.backgroundColor = CardColor;
-            tile.style.borderTopLeftRadius = tile.style.borderTopRightRadius = tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = 18;
-            Border(tile, LineColor, 1);
-            tile.style.borderTopWidth = 3;
-            tile.style.borderTopColor = accent;
+            tile.AddToClassList("tactile");
+            Round(tile, 10);
+            Bevel(tile, CardColor);
             parent.Add(tile);
         }
 
@@ -278,6 +306,9 @@ namespace PentaBrick.View
             row.Add(field);
             var open = Btn(row, "열기", OpenCode);
             open.name = "code-open";
+            open.style.height = 40; // 입력 칸(PentaBrickTheme.tss #code-field)과 같은 높이
+            open.style.marginLeft = 8;
+            Primary(open);
             if (codeMessage != "") Text(box, codeMessage, 12, false, BadColor).style.marginTop = 8;
         }
 

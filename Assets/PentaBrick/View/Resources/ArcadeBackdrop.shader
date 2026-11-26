@@ -17,13 +17,22 @@ Shader "PentaBrick/ArcadeBackdrop"
             {
                 Varyings o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = v.uv; return o;
             }
+            // 모눈 용지: 화면 높이의 1/25 간격 가는 선, 다섯 칸마다 굵은 선. 화면 가운데를 기준으로 맞춘다(UI 메뉴 화면의 모눈과 같은 규칙).
+            float GridLine(float2 px, float cell, float width)
+            {
+                float2 d = abs(frac(px / cell + 0.5) - 0.5) * cell; // 가장 가까운 선까지의 픽셀 거리
+                float m = min(d.x, d.y);
+                return 1 - smoothstep(width * 0.5, width * 0.5 + 1, m);
+            }
             half4 Frag(Varyings i) : SV_Target
             {
+                float2 px = i.positionCS.xy - _ScreenParams.xy * 0.5;
+                float cell = _ScreenParams.y / 25;
+                float scale = _ScreenParams.y / 800;
                 float d = saturate(length((i.uv - 0.5) * float2(1.1, 1.0)) * 1.5);
-                float3 center = float3(0.117647, 0.160784, 0.231373);
-                float3 edge = float3(0.058824, 0.090196, 0.164706);
-                float3 col = lerp(center, edge, smoothstep(0, 1, d));
-                // Linear shader output gives the requested #1e293b -> #0f172a display colors.
+                float3 col = lerp(float3(0.910, 0.937, 0.945), float3(0.855, 0.886, 0.898), smoothstep(0, 1, d)); // #E8EFF1 -> #DAE2E5
+                col = lerp(col, float3(0.788, 0.843, 0.863), GridLine(px, cell, 0.8 * scale));       // #C9D7DC
+                col = lerp(col, float3(0.722, 0.792, 0.820), GridLine(px, cell * 5, 1.2 * scale));   // #B8CAD1
                 #ifndef UNITY_COLORSPACE_GAMMA
                 col = SRGBToLinear(col);
                 #endif

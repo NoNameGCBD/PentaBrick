@@ -462,6 +462,7 @@ namespace PentaBrick.PlayTests
         {
             var restore = AcceptUnfocusedInput();
             var keyboard = InputSystem.AddDevice<Keyboard>();
+            keyboard.MakeCurrent(); // 플레이어에는 실제 키보드가 있어 추가만 해서는 Keyboard.current가 되지 않는다
             try
             {
                 IEnumerator Press(params Key[] keys)
@@ -535,7 +536,9 @@ namespace PentaBrick.PlayTests
             Assert.IsTrue(ui.IsConfirming);
             Assert.AreEqual(UiScreen.Game, ui.CurrentScreen);
             Assert.IsFalse(editor.enabled, "확인 창이 떠 있는 동안 편집 입력을 막는다");
-            Assert.IsTrue(ui.IsPointerOverUI(new Vector2(UnityEngine.Screen.width / 2f, UnityEngine.Screen.height / 2f)), "3D 화면 클릭도 막는다");
+            // UI는 캡처 텍스처에 그려지고 IsPointerOverUI는 Screen.height로 y를 뒤집는다: 플레이어는 창 크기가 텍스처와 달라 텍스처 기준으로 가운데를 고른다.
+            var middle = new Vector2(capture.width / 2f, UnityEngine.Screen.height - capture.height / 2f);
+            Assert.IsTrue(ui.IsPointerOverUI(middle), "3D 화면 클릭도 막는다");
             yield return Save("ui-confirm.png");
             yield return ClickName("confirm-stay");
             Assert.IsFalse(ui.IsConfirming);

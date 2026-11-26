@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#e6ecee">
   <title>{{{ PRODUCT_NAME }}} · 3D Puzzle</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
     * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0f172a; }
-    #unity-canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); }
-    #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; text-align: center; pointer-events: none; background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); transition: opacity .25s ease; }
-    #loading h1 { color: #e8eaee; font-size: clamp(28px, 6vw, 48px); font-weight: 900; letter-spacing: .04em; margin: 0; text-shadow: 0 4px 0 #020617; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e6ecee; }
+    #unity-canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; background: #e6ecee; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; text-align: center; pointer-events: none; background: #e6ecee; transition: opacity .25s ease; }
+    #loading h1 { color: #1b2a3a; font-size: clamp(28px, 6vw, 48px); font-weight: 900; letter-spacing: .04em; margin: 0; text-shadow: 3px 4px 0 #1b2a3a2e; }
     .blocks { display: flex; justify-content: center; gap: 8px; }
-    .blocks i { display: block; width: 24px; height: 24px; border-radius: 6px; border-top: 2px solid #ffffff55; box-shadow: 0 5px 0 #0005; animation: hop 1.2s ease-in-out infinite; }
+    .blocks i { display: block; width: 24px; height: 24px; border-radius: 6px; border: 2px solid #1b2a3a; border-bottom-width: 5px; animation: hop 1.2s ease-in-out infinite; }
     .blocks i:nth-child(1) { background: #e5484d; }
     .blocks i:nth-child(2) { background: #f08c2e; animation-delay: .1s; }
     .blocks i:nth-child(3) { background: #f2c94c; animation-delay: .2s; }
     .blocks i:nth-child(4) { background: #3fb56b; animation-delay: .3s; }
     .blocks i:nth-child(5) { background: #3b82f6; animation-delay: .4s; }
-    .progress { width: min(280px, 70vw); height: 6px; border-radius: 6px; overflow: hidden; margin: auto; background: #020617; }
-    #progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #61d8e8, #8be99a); transition: width .2s ease; }
-    #status { max-width: 80vw; margin: 0; color: #a7b4c7; font-size: 13px; }
+    .progress { width: min(280px, 70vw); height: 6px; border-radius: 6px; overflow: hidden; margin: auto; background: #c9d7dc; }
+    #progress-fill { width: 0; height: 100%; border-radius: inherit; background: #1b2a3a; transition: width .2s ease; }
+    #status { max-width: 80vw; margin: 0; color: #5d6c79; font-size: 13px; }
     @keyframes hop { 0%, 70%, 100% { transform: translateY(0); } 35% { transform: translateY(-8px); } }
     @media (prefers-reduced-motion: reduce) { .blocks i { animation: none; } #loading, #progress-fill { transition: none; } }
   </style>

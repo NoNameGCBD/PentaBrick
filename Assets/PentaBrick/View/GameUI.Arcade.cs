@@ -9,10 +9,9 @@ namespace PentaBrick.View
 {
     public sealed partial class GameUI
     {
-        private static readonly string[] BlueprintNames = { "TOP", "FRONT", "BACK", "LEFT", "RIGHT" };
+        // 평면도 카드 이름: 어느 방향에서 본 그림인지. 튜토리얼·문제 설명의 "앞 평면도" 같은 말과 맞춘다.
+        private static readonly string[] BlueprintNames = { "위에서", "앞에서", "뒤에서", "왼쪽에서", "오른쪽에서" };
         private string utilityPopup;
-        private Texture2D panelSheen;
-        private readonly List<VisualElement> confetti = new List<VisualElement>();
 
         private static void Stretch(VisualElement element)
         {
@@ -23,74 +22,63 @@ namespace PentaBrick.View
         private static void UseFont(VisualElement element, string name)
         {
             var font = Resources.Load<Font>("Fonts/" + name);
-            if (font != null) element.style.unityFontDefinition = FontDefinition.FromFont(font);
+            if (font == null) return;
+            // 라틴 글꼴에 없는 글자(한글, ★)가 있으면 기본 글꼴을 둔다. WebGL에는 대신 그려 줄 OS 글꼴이 없어 빈 네모가 된다.
+            // shortcut: 한글 음절과 ★만 본다, 다른 기호를 숫자 글꼴 라벨에 넣으면 여기에 추가
+            if (element is Label label && Array.Exists(label.text.ToCharArray(), c => c == '★' || (c >= '가' && c <= '힣'))) return;
+            element.style.unityFontDefinition = FontDefinition.FromFont(font);
         }
 
-        // A translucent gradient surface: supported by both UI Toolkit and WebGL.
-        private void Glass(VisualElement element)
+        private static Color Ink(float alpha) => new Color(TextColor.r, TextColor.g, TextColor.b, alpha);
+
+        /// <summary>용지 위에 놓인 도면 한 장. 정보 패널은 얇은 선, 창(strong)은 먹선으로 테두리를 두른다.</summary>
+        private static void Sheet(VisualElement element, bool strong = false)
         {
-            element.style.backgroundColor = new Color(0.055f, 0.09f, 0.16f, 0.92f);
-            if (panelSheen == null)
-            {
-                panelSheen = new Texture2D(1, 64, TextureFormat.RGBA32, false);
-                panelSheen.name = "HUD glass sheen";
-                panelSheen.wrapMode = TextureWrapMode.Clamp;
-                for (int y = 0; y < 64; y++) panelSheen.SetPixel(0, y, new Color(0.6f, 0.78f, 1, 0.035f + y / 63f * 0.065f));
-                panelSheen.Apply();
-            }
-            element.style.backgroundImage = new StyleBackground(panelSheen);
-            Round(element, 22);
-            Border(element, new Color(0.57f, 0.73f, 0.91f, 0.28f), 1);
-            element.style.borderTopColor = new Color(0.67f, 0.85f, 1, 0.48f);
-            element.style.borderBottomWidth = 1;
-            element.style.borderBottomColor = new Color(0.4f, 0.56f, 0.72f, 0.2f);
+            element.style.backgroundColor = PanelColor;
+            Round(element, strong ? 10 : 8);
+            Border(element, strong ? TextColor : Ink(0.22f), strong ? 2 : 1);
         }
 
-        private void ReleaseArcadeTextures()
-        {
-            if (panelSheen != null) Destroy(panelSheen);
-        }
-
+        /// <summary>
+        /// 누르는 것은 자판처럼: 먹선 테두리와 아래로 3px 밀린 단단한 그림자. 정보 패널에는 쓰지 않는다.
+        /// 그림자는 버튼 바깥(아래 가장자리와 3px 아래 사이)만 칠한다. 자식을 붙이면 글자 버튼의 자동 너비가 바뀌어 직접 그린다.
+        /// </summary>
         private static void Bevel(VisualElement element, Color color)
         {
-            Border(element, Color.Lerp(color, Color.white, 0.2f), 1);
-            element.style.borderTopColor = Color.Lerp(color, Color.white, 0.48f);
-            element.style.borderBottomColor = Color.Lerp(color, Color.black, 0.18f);
-            element.style.borderBottomWidth = 1;
+            Border(element, color == CardColor ? TextColor : Color.Lerp(color, Color.black, 0.35f), 2);
             if (!(element is Button)) return;
             element.style.overflow = Overflow.Visible;
-            // 자식 요소를 추가하면 글자 버튼의 자동 너비 계산이 바뀌므로 직접 그린다.
             element.generateVisualContent += context =>
             {
                 float w = element.layout.width, h = element.layout.height;
-                if (w <= 0 || h <= 0) return;
+                if (w <= 0 || h <= 0 || !element.enabledInHierarchy) return;
+                const float drop = 3f;
+                float r = Mathf.Min(element.resolvedStyle.borderBottomLeftRadius, h / 2);
                 var painter = context.painter2D;
-                painter.lineWidth = 1.5f;
-                float radius = Mathf.Min(w, h) * 0.25f;
-                // 얇고 투명한 곡선을 겹쳐 아래쪽으로 퍼지는 그림자를 만든다.
-                for (int i = 7; i >= 1; i--)
-                {
-                    float spread = i * 0.85f;
-                    float left = -spread, right = w + spread;
-                    float bottom = h + 1.5f + spread;
-                    painter.strokeColor = new Color(0, 0, 0, 0.07f * Mathf.Pow(1 - i / 8f, 2));
-                    painter.BeginPath();
-                    painter.MoveTo(new Vector2(left, bottom - radius));
-                    painter.QuadraticCurveTo(new Vector2(left, bottom), new Vector2(left + radius, bottom));
-                    painter.LineTo(new Vector2(right - radius, bottom));
-                    painter.QuadraticCurveTo(new Vector2(right, bottom), new Vector2(right, bottom - radius));
-                    painter.Stroke();
-                }
+                painter.fillColor = Ink(0.9f);
+                painter.BeginPath();
+                painter.MoveTo(new Vector2(0, h - r));
+                painter.LineTo(new Vector2(0, h - r + drop));
+                painter.QuadraticCurveTo(new Vector2(0, h + drop), new Vector2(r, h + drop));
+                painter.LineTo(new Vector2(w - r, h + drop));
+                painter.QuadraticCurveTo(new Vector2(w, h + drop), new Vector2(w, h - r + drop));
+                painter.LineTo(new Vector2(w, h - r));
+                painter.QuadraticCurveTo(new Vector2(w, h), new Vector2(w - r, h));
+                painter.LineTo(new Vector2(r, h));
+                painter.QuadraticCurveTo(new Vector2(0, h), new Vector2(0, h - r));
+                painter.ClosePath();
+                painter.Fill();
             };
         }
 
+        /// <summary>선택 표시: 도면에 연필로 동그라미를 친 것처럼 바깥에 한 겹 더 두른 선.</summary>
         private static void GlowRing(VisualElement element, Color color)
         {
             var halo = new VisualElement { pickingMode = PickingMode.Ignore };
             Stretch(halo);
-            halo.style.left = halo.style.right = halo.style.top = halo.style.bottom = -5;
-            Round(halo, 16);
-            Border(halo, new Color(color.r, color.g, color.b, 0.24f), 3);
+            halo.style.left = halo.style.right = halo.style.top = halo.style.bottom = -6;
+            Round(halo, 14);
+            Border(halo, color, 2);
             element.Add(halo);
         }
 
@@ -99,10 +87,10 @@ namespace PentaBrick.View
             var badge = new Label(key) { pickingMode = PickingMode.Ignore };
             badge.AddToClassList("key-badge");
             badge.style.position = Position.Absolute;
-            badge.style.top = -5;
-            badge.style.left = -3;
-            badge.style.backgroundColor = (Color)new Color32(0x0c, 0x14, 0x24, 255);
-            badge.style.color = TextColor;
+            badge.style.top = -7;
+            badge.style.left = -5;
+            badge.style.backgroundColor = TextColor;
+            badge.style.color = PageColor;
             badge.style.fontSize = 9;
             badge.style.paddingLeft = badge.style.paddingRight = 4;
             Round(badge, 4);
@@ -114,11 +102,11 @@ namespace PentaBrick.View
         {
             var badge = new Label(text) { pickingMode = PickingMode.Ignore };
             badge.style.position = Position.Absolute;
-            badge.style.right = -4;
-            badge.style.top = -6;
+            badge.style.right = -5;
+            badge.style.top = -7;
             badge.style.backgroundColor = color;
-            badge.style.color = PageColor;
-            badge.style.fontSize = 8;
+            badge.style.color = Color.white;
+            badge.style.fontSize = 9;
             badge.style.unityFontStyleAndWeight = FontStyle.Bold;
             badge.style.paddingLeft = badge.style.paddingRight = 4;
             Round(badge, 5);
@@ -132,10 +120,10 @@ namespace PentaBrick.View
             shine.style.left = shine.style.right = 1;
             shine.style.top = 1;
             shine.style.height = Mathf.Max(1, cell * 0.12f);
-            shine.style.backgroundColor = new Color(1, 1, 1, 0.26f);
+            shine.style.backgroundColor = new Color(1, 1, 1, 0.3f);
             Round(shine, 2);
             square.Add(shine);
-            square.style.borderBottomColor = new Color(0, 0, 0, 0.35f);
+            square.style.borderBottomColor = new Color(0, 0, 0, 0.3f);
             square.style.borderBottomWidth = cell >= 20 ? 3 : 2;
         }
 
@@ -150,8 +138,8 @@ namespace PentaBrick.View
             if (!portrait && parent.childCount > 0)
             {
                 group.style.borderLeftWidth = 1;
-                group.style.borderLeftColor = new Color(0.57f, 0.73f, 0.91f, 0.16f);
-                group.style.paddingLeft = 10;
+                group.style.borderLeftColor = Ink(0.18f);
+                group.style.paddingLeft = 12;
             }
             parent.Add(group);
             var buttons = Row(group);
@@ -160,66 +148,112 @@ namespace PentaBrick.View
             return buttons;
         }
 
+        /// <summary>
+        /// 위쪽 HUD. 오른쪽 위에 도면의 표제란(문제 이름 | 시간 | 점수), 그 아래 새 문제·공유·도움말,
+        /// 오른쪽 가운데에 층 선택(엘리베이터처럼 위층이 위). 왼쪽 위는 일시정지.
+        /// </summary>
         private void BuildArcadeTopHud()
         {
             var hud = new VisualElement { name = "hud", pickingMode = PickingMode.Ignore };
             hud.style.position = Position.Absolute;
-            hud.style.top = 18;
-            hud.style.left = hud.style.right = portrait ? 10 : 18;
-            hud.style.alignItems = Align.Center;
+            hud.style.top = portrait ? 12 : 18;
+            hud.style.left = hud.style.right = portrait ? 10 : 22;
+            hud.style.alignItems = portrait ? Align.Stretch : Align.FlexEnd;
             root.Add(hud);
-            var capsule = Row(hud);
-            capsule.name = "top-capsule";
-            capsule.style.alignItems = Align.Center;
-            capsule.style.justifyContent = Justify.Center;
-            capsule.style.flexWrap = Wrap.Wrap;
-            capsule.style.paddingLeft = capsule.style.paddingRight = portrait ? 10 : 18;
-            capsule.style.paddingTop = capsule.style.paddingBottom = portrait ? 10 : 9;
-            if (portrait) capsule.style.width = Length.Percent(100);
-            Glass(capsule);
-            var clock = new VisualElement();
-            capsule.Add(clock);
-            timeLabel = Text(clock, "00:00", portrait ? 15 : 20, true);
+
+            var block = Row(hud);
+            block.name = "top-capsule";
+            block.style.alignItems = Align.Stretch;
+            Sheet(block, true);
+            Round(block, 6);
+            VisualElement Cell(bool last = false)
+            {
+                var cell = new VisualElement();
+                cell.style.justifyContent = Justify.Center;
+                cell.style.paddingLeft = cell.style.paddingRight = portrait ? 10 : 14;
+                cell.style.paddingTop = cell.style.paddingBottom = 6;
+                if (!last) { cell.style.borderRightWidth = 1; cell.style.borderRightColor = Ink(0.3f); }
+                block.Add(cell);
+                return cell;
+            }
+            var name = Cell();
+            if (portrait) name.style.flexGrow = 1;
+            string[] title = PuzzleTitle();
+            Text(name, title[0], 13, true);
+            if (title[1] != "") UseFont(Text(name, title[1], 11, false, DimColor), "SpaceGrotesk-Static");
+            var clock = Cell();
+            clock.style.alignItems = Align.Center;
+            timeLabel = Text(clock, "00:00", portrait ? 18 : 22, true);
             timeLabel.name = "timer";
             UseFont(timeLabel, "SpaceGrotesk-Static");
-            var score = Text(clock, $"★ {state.Score}", 10, true, new Color32(0xff, 0xd8, 0x70, 255));
+            var points = Cell(true);
+            points.style.alignItems = Align.Center;
+            var score = Text(points, $"★ {state.Score}", 15, true);
             score.name = "score";
-            var layers = Row(capsule);
-            layers.name = "layer-controls";
-            layers.style.alignItems = Align.Center;
-            layers.style.marginLeft = portrait ? 0 : 20;
-            if (portrait)
+            UseFont(score, "SpaceGrotesk-Static");
+
+            var tools = Row(hud);
+            tools.style.marginTop = 10;
+            tools.style.justifyContent = portrait ? Justify.SpaceBetween : Justify.FlexEnd;
+            tools.pickingMode = PickingMode.Ignore;
+            if (portrait) IconButton(tools, "pause", Icon.Pause, "일시정지 (Esc)", OpenMenu);
+            var utility = Row(tools);
+            utility.pickingMode = PickingMode.Ignore;
+            UtilityButton(utility, "hud-new", Icon.Restart, "새 문제 만들기", () => OpenUtility("new"));
+            UtilityButton(utility, "hud-share", Icon.Link, "문제 공유", () => OpenUtility("share"));
+            UtilityButton(utility, "hud-help", Icon.Help, "게임 방법", () => OpenUtility("help"));
+            if (!portrait)
             {
-                layers.style.width = Length.Percent(100);
-                layers.style.justifyContent = Justify.Center;
-                layers.style.marginTop = 10;
+                var pause = new VisualElement();
+                pause.style.position = Position.Absolute;
+                pause.style.left = 22;
+                pause.style.top = 18;
+                root.Add(pause);
+                IconButton(pause, "pause", Icon.Pause, "일시정지 (Esc)", OpenMenu);
             }
-            for (int layer = -1; layer < state.Puzzle.Height; layer++)
+            BuildLayerControls();
+        }
+
+        /// <summary>표제란의 문제 이름: [제목, 코드]. 코드는 숫자 글꼴로 따로 둔다.</summary>
+        private string[] PuzzleTitle() => state.IsCustom ? new[] { "튜토리얼", "" }
+            : state.Mode == null ? new[] { "연습", $"샘플 {state.PuzzleIndex + 1} / {SamplePuzzles.All.Count}" }
+            : new[] { DifficultySettings.Get(state.Mode.Value).Label, SeedCode.Encode(state.Puzzle.Seed.Value) };
+
+        /// <summary>층 선택: 위층이 위에 오는 세로 버튼 줄. 맨 아래가 전체.</summary>
+        private void BuildLayerControls()
+        {
+            // 가로 화면의 결과 창은 이 자리에 선다. 그동안은 층 선택을 숨기고 모형 전체를 보여 준다.
+            if (!portrait && state.Phase == Phase.Result && !state.Revealed && tutorial == null)
+            {
+                if (editor.VisibleLayer >= 0) editor.SetVisibleLayer(-1);
+                return;
+            }
+            var holder = new VisualElement { pickingMode = PickingMode.Ignore };
+            holder.style.position = Position.Absolute;
+            holder.style.right = portrait ? 10 : 22;
+            holder.style.top = portrait ? 268 : 200;
+            root.Add(holder);
+            var layers = new VisualElement { name = "layer-controls" };
+            layers.style.paddingLeft = layers.style.paddingRight = layers.style.paddingTop = layers.style.paddingBottom = 5;
+            Sheet(layers);
+            holder.Add(layers);
+            for (int layer = state.Puzzle.Height - 1; layer >= -1; layer--)
             {
                 int selectedLayer = layer;
                 bool selected = editor.VisibleLayer == layer;
-                var button = Btn(layers, layer < 0 ? "전체" : $"{layer + 1}층", () => { editor.SetVisibleLayer(selectedLayer); dirty = true; }, selected);
+                var button = Btn(layers, layer < 0 ? "전체" : $"{layer + 1}층", () => { editor.SetVisibleLayer(selectedLayer); dirty = true; });
                 button.name = layer < 0 ? "layer-all" : "layer-" + (layer + 1);
-                button.tooltip = layer < 0 ? "전체 모형 보기" : $"{layer + 1}층만 보기 · 다른 층 숨김";
-                button.style.height = portrait ? 36 : 32;
-                button.style.minWidth = 42;
-                Round(button, 9);
-                if (selected) { button.AddToClassList("selected"); button.style.color = PageColor; button.style.backgroundColor = SelectColor; }
+                button.tooltip = layer < 0 ? "모든 층 보기" : $"{layer + 1}층만 보기";
+                button.style.width = 52;
+                button.style.height = 40;
+                button.style.marginLeft = button.style.marginRight = 0;
+                button.style.marginTop = button.style.marginBottom = 2;
+                button.style.unityFontStyleAndWeight = FontStyle.Bold;
+                Round(button, 6);
+                Border(button, Ink(0.25f), 1);
+                if (layer < 0) { button.style.marginTop = 8; }
+                if (selected) { button.AddToClassList("selected"); button.style.color = PageColor; button.style.backgroundColor = SelectColor; Border(button, SelectColor, 1); }
             }
-            var pause = new VisualElement();
-            pause.style.position = Position.Absolute;
-            pause.style.left = 0;
-            pause.style.top = portrait ? 126 : 8;
-            hud.Add(pause);
-            IconButton(pause, "pause", Icon.Pause, "일시정지 (Esc)", OpenMenu);
-            var utility = Row(hud);
-            utility.style.position = Position.Absolute;
-            utility.style.right = 0;
-            utility.style.top = portrait ? 126 : 8;
-            utility.style.flexDirection = portrait ? FlexDirection.Row : FlexDirection.Column;
-            UtilityButton(utility, "hud-new", Icon.Restart, "새 문제 생성", () => OpenUtility("new"));
-            UtilityButton(utility, "hud-share", Icon.Link, "문제 공유", () => OpenUtility("share"));
-            UtilityButton(utility, "hud-help", Icon.Help, "게임 방법", () => OpenUtility("help"));
         }
 
         private void UtilityButton(VisualElement parent, string name, Icon icon, string tip, Action action)
@@ -233,13 +267,13 @@ namespace PentaBrick.View
             var holder = new VisualElement { name = "blueprint-holder", pickingMode = PickingMode.Ignore };
             holder.style.position = Position.Absolute;
             holder.style.left = portrait ? 10 : 22;
-            holder.style.top = portrait ? 208 : 112;
+            holder.style.top = portrait ? 150 : 80;
             if (portrait) holder.style.right = 10;
             root.Add(holder);
             var panel = new VisualElement { name = "blueprint-panel" };
-            panel.style.paddingLeft = panel.style.paddingRight = portrait ? 9 : 12;
-            panel.style.paddingTop = panel.style.paddingBottom = 12;
-            Glass(panel);
+            panel.style.paddingLeft = panel.style.paddingRight = portrait ? 8 : 12;
+            panel.style.paddingTop = panel.style.paddingBottom = portrait ? 8 : 12;
+            Sheet(panel);
             holder.Add(panel);
             var mine = state.ShowMine ? Projection.ProjectAll(state.Model) : null;
             void Card(VisualElement row, ViewDir dir) => BuildViewCard(row, dir, mine == null ? null : mine[(int)dir]);
@@ -265,8 +299,9 @@ namespace PentaBrick.View
             }
         }
 
-        private int CardWidth => portrait ? 54 : 64;
-        private int CardHeight => portrait ? 60 : 68;
+        private int CardWidth => portrait ? 66 : 96;
+        private int CardHeight => portrait ? 80 : 112;
+        private int CardGrid => portrait ? 50 : 70; // 카드 안 격자 한 변(제목과 여백을 뺀 자리)
 
         /// <summary>문제에서 써야 하는 블록 수(크게)와 지금까지 놓은 수. 평면도 카드와 같은 크기의 칸.</summary>
         private void BlockCountTile(VisualElement row)
@@ -277,17 +312,17 @@ namespace PentaBrick.View
             tile.style.height = CardHeight;
             tile.style.flexShrink = 0;
             tile.style.marginLeft = tile.style.marginRight = 2;
+            tile.style.marginTop = tile.style.marginBottom = 2;
             tile.style.alignItems = Align.Center;
             tile.style.justifyContent = Justify.Center;
-            tile.style.backgroundColor = new Color(SelectColor.r, SelectColor.g, SelectColor.b, 0.12f);
-            Border(tile, new Color(SelectColor.r, SelectColor.g, SelectColor.b, 0.45f), 1);
-            Round(tile, 8);
+            tile.style.backgroundColor = TextColor;
+            Round(tile, 6);
             row.Add(tile);
             foreach (var label in new[]
             {
-                Text(tile, "블록", 8, true, SelectColor),
-                Text(tile, total.ToString(), portrait ? 20 : 24, true, TextColor),
-                Text(tile, $"{used} / {total}", 9, true, used == total ? GoodColor : DimColor),
+                Text(tile, "블록", portrait ? 10 : 11, true, PageColor),
+                Text(tile, total.ToString(), portrait ? 24 : 34, true, PageColor),
+                Text(tile, $"{used} / {total}", portrait ? 10 : 12, true, used == total ? (Color)ColorValues[4] : new Color(1, 1, 1, 0.65f)),
             })
             {
                 label.style.marginTop = label.style.marginBottom = 0;
@@ -311,22 +346,21 @@ namespace PentaBrick.View
             Stretch(holder);
             center.Add(holder);
             string[] names = { "front", "back", "left", "right" };
-            string[] captions = { "FRONT", "BACK", "LEFT", "RIGHT" };
+            string[] captions = { "앞", "뒤", "왼쪽", "오른쪽" };
             for (int i = 0; i < 4; i++)
             {
                 var label = new Label(captions[i]) { name = "grid-" + names[i], pickingMode = PickingMode.Ignore };
                 label.style.position = Position.Absolute;
                 label.style.paddingLeft = label.style.paddingRight = 7;
                 label.style.height = 22;
-                label.style.fontSize = 10;
-                label.style.letterSpacing = 0.5f;
+                label.style.fontSize = 11;
                 label.style.unityFontStyleAndWeight = FontStyle.Bold;
                 label.style.unityTextAlign = TextAnchor.MiddleCenter;
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
-                label.style.color = i == 0 ? SelectColor : TextColor;
-                label.style.backgroundColor = new Color(0.04f, 0.07f, 0.13f, 0.78f);
-                Border(label, new Color(0.45f, 0.65f, 0.8f, 0.24f), 1);
-                Round(label, 8);
+                label.style.color = i == 0 ? PageColor : TextColor; // 앞은 기준이라 먹으로 칠한다
+                label.style.backgroundColor = i == 0 ? TextColor : PanelColor;
+                Border(label, TextColor, 1);
+                Round(label, 4);
                 holder.Add(label);
                 gridDirectionLabels[i] = label;
             }
@@ -381,85 +415,92 @@ namespace PentaBrick.View
             box.name = "utility-" + utilityPopup;
             var head = Row(box);
             head.style.alignItems = Align.Center;
-            Text(head, utilityPopup == "new" ? "새로운 도전" : utilityPopup == "share" ? "같은 퍼즐, 함께 도전" : "다섯 시선을 하나로", 21, true).style.flexGrow = 1;
+            Text(head, utilityPopup == "new" ? "새 문제" : utilityPopup == "share" ? "문제 공유" : "게임 방법", 20, true).style.flexGrow = 1;
             IconButton(head, "utility-close", Icon.Erase, "닫기 (Esc)", CloseUtility, 36);
             if (utilityPopup == "new")
             {
                 Text(box, "현재 난이도로 새로운 문제를 만듭니다. 놓은 블록과 시간은 초기화됩니다.", 13, false, DimColor).style.marginTop = 16;
-                var button = TrayButton(box, "utility-new-confirm", "새 문제 시작", () => { CloseUtility(); state.NewPuzzle(); }, SelectColor, PageColor);
+                var button = TrayButton(box, "utility-new-confirm", "새 문제 만들기", () => { CloseUtility(); state.NewPuzzle(); }, SelectColor, PageColor);
                 button.style.marginTop = 20;
             }
             else if (utilityPopup == "share")
             {
-                Text(box, state.Puzzle.Id, 24, true, SelectColor).style.marginTop = 20;
-                if (state.Mode != null) TrayButton(box, "utility-copy", "문제 코드 / 링크 복사", CopyShare, SelectColor, PageColor);
-                else Text(box, "연습 샘플은 모든 플레이어에게 같은 순서로 제공됩니다.", 13, false, DimColor).style.marginTop = 10;
+                UseFont(Text(box, state.Puzzle.Id, 26, true), "SpaceGrotesk-Static");
+                box[box.childCount - 1].style.marginTop = 16;
+                box[box.childCount - 1].style.marginBottom = 12;
+                if (state.Mode != null) TrayButton(box, "utility-copy", string.IsNullOrEmpty(Application.absoluteURL) ? "문제 코드 복사" : "링크 복사", CopyShare, SelectColor, PageColor);
+                else Text(box, "연습 샘플은 누구에게나 같은 순서로 나옵니다. 번호로 알려 주세요.", 13, false, DimColor);
                 if (codeMessage != "") Text(box, codeMessage, 11, false, GoodColor).style.marginTop = 12;
             }
             else
             {
-                Text(box, "01  관찰하기", 15, true, SelectColor).style.marginTop = 18;
-                Text(box, "다섯 청사진을 보고, 각 방향에서 처음 보이는 블록의 색을 맞추세요.", 13);
-                Text(box, "02  쌓아보기", 15, true, SelectColor).style.marginTop = 14;
-                Text(box, "색을 고르고 작업대를 클릭하세요. Q 놓기 · E 지우기(위에 쌓인 블록까지) · R 초기화. 격자 위 상한선 높이까지 쌓을 수 있습니다. 드래그로 회전하고 휠로 확대합니다.", 13);
-                Text(box, "03  정답 확인", 15, true, SelectColor).style.marginTop = 14;
-                Text(box, "평면도 옆의 블록 수를 정확히 쓰고 다섯 방향을 만족시키세요. 색별 개수는 자유입니다. 틀려도 감점 없이 다시 도전하거나 답을 확인할 수 있습니다. 모순된 문제라면 ‘불가능’을 선언하세요.", 13);
-                var tutorialButton = TrayButton(box, "utility-tutorial", "직접 배우는 튜토리얼", () => { CloseUtility(); LeavePuzzle("튜토리얼을 시작할까요?", StartTutorial); }, SelectColor, PageColor);
+                HelpStep(box, "1", "평면도 읽기", "다섯 평면도는 모형을 위, 앞, 뒤, 왼쪽, 오른쪽에서 본 모습입니다. 각 칸은 그 방향에서 가장 먼저 보이는 블록의 색입니다.");
+                HelpStep(box, "2", "쌓기", "색을 고르고 바닥을 누르세요. Q 놓기, E 지우기(위에 쌓인 블록까지), R 모두 치우기. 점선 상자 높이까지 쌓을 수 있습니다. 드래그로 돌리고 휠로 확대합니다.");
+                HelpStep(box, "3", "제출", "블록 수를 정확히 맞추고 다섯 평면도를 모두 만족시키면 정답입니다. 색별 개수는 자유입니다. 틀려도 감점 없이 다시 도전할 수 있고, 만들 수 없는 문제라면 '불가능'을 누르세요.");
+                var tutorialButton = TrayButton(box, "utility-tutorial", "튜토리얼 시작", () => { CloseUtility(); LeavePuzzle("튜토리얼을 시작할까요?", StartTutorial); }, SelectColor, PageColor);
                 tutorialButton.style.marginTop = 18;
             }
+        }
+
+        /// <summary>게임 방법의 한 단계: 번호, 제목, 설명. 실제 순서가 있는 내용이라 번호를 붙인다.</summary>
+        private static void HelpStep(VisualElement box, string number, string title, string text)
+        {
+            var row = Row(box);
+            row.style.marginTop = 14;
+            var badge = Text(row, number, 13, true, PageColor);
+            badge.style.width = badge.style.height = 24;
+            badge.style.unityTextAlign = TextAnchor.MiddleCenter;
+            badge.style.backgroundColor = TextColor;
+            badge.style.marginRight = 12;
+            Round(badge, 12);
+            UseFont(badge, "SpaceGrotesk-Static");
+            var body = new VisualElement();
+            body.style.flexShrink = 1;
+            row.Add(body);
+            Text(body, title, 15, true);
+            Text(body, text, 13, false, DimColor).style.marginTop = 2;
         }
 
         private void ResultStat(VisualElement parent, string label, string value)
         {
             var stat = new VisualElement();
             stat.style.alignItems = Align.Center;
-            stat.style.minWidth = portrait ? 90 : 105;
+            stat.style.flexGrow = 1;
+            stat.style.paddingTop = stat.style.paddingBottom = 6;
+            if (parent.childCount > 0) { stat.style.borderLeftWidth = 1; stat.style.borderLeftColor = Ink(0.2f); }
             parent.Add(stat);
-            Text(stat, label, 9, true, DimColor).style.letterSpacing = 1;
-            var number = Text(stat, value, 21, true, TextColor);
+            Text(stat, label, 11, false, DimColor);
+            var number = Text(stat, value, 22, true, TextColor);
             UseFont(number, "SpaceGrotesk-Static");
         }
 
-        private void BuildClearEmblem(VisualElement parent)
+        private Label stamp; // 결과 도장: 창이 뜰 때 크게 내려와 찍힌다
+
+        /// <summary>검토 도장. 비스듬히 기울어진 테두리 글자. 정답은 초록, 다시 도전은 빨강.</summary>
+        private Label Stamp(VisualElement parent, string text, Color color)
         {
-            var blocks = Row(parent);
-            blocks.style.marginBottom = 14;
-            for (int i = 0; i < 5; i++)
-            {
-                var block = new VisualElement { pickingMode = PickingMode.Ignore };
-                block.style.width = block.style.height = i == 2 ? 34 : 24;
-                block.style.marginLeft = block.style.marginRight = 4;
-                block.style.backgroundColor = (Color)ColorValues[i + 1];
-                Round(block, 6); Bevel(block, ColorValues[i + 1]);
-                blocks.Add(block);
-            }
+            var label = Text(parent, text, portrait ? 30 : 36, true, color);
+            label.name = "result-stamp";
+            UseFont(label, "Fredoka-Static");
+            label.style.paddingLeft = label.style.paddingRight = 16;
+            label.style.paddingTop = label.style.paddingBottom = 2;
+            label.style.marginTop = 4;
+            label.style.marginBottom = 12;
+            Border(label, color, 4);
+            Round(label, 8);
+            label.style.rotate = new Rotate(Angle.Degrees(-6));
+            stamp = label;
+            return label;
         }
 
-        private void BuildConfetti(VisualElement overlay)
+        /// <summary>도장 찍기: 크고 흐릿하게 떠 있다가 0.22초 만에 내려와 찍히고, 아주 살짝 튄다.</summary>
+        private void AnimateStamp(float age)
         {
-            for (int i = 0; i < 28; i++)
-            {
-                var particle = new VisualElement { pickingMode = PickingMode.Ignore };
-                particle.style.position = Position.Absolute;
-                particle.style.left = Length.Percent(12 + (i * 37 % 76));
-                particle.style.top = Length.Percent(15 + (i * 13 % 60));
-                particle.style.width = i % 2 == 0 ? 7 : 5;
-                particle.style.height = i % 2 == 0 ? 5 : 12;
-                particle.style.backgroundColor = (Color)ColorValues[i % 6 + 1];
-                particle.style.rotate = new Rotate(Angle.Degrees(i * 31));
-                Round(particle, 2);
-                overlay.Add(particle);
-                confetti.Add(particle);
-            }
-        }
-
-        private void AnimateConfetti(float age)
-        {
-            for (int i = 0; i < confetti.Count; i++)
-            {
-                confetti[i].style.translate = new Translate(Mathf.Sin(age * 2 + i) * 18, Mathf.Repeat(age * (18 + i % 7), 160));
-                confetti[i].style.rotate = new Rotate(Angle.Degrees(i * 31 + age * 55));
-            }
+            if (stamp?.panel == null) return;
+            float p = Mathf.Clamp01(age / 0.22f);
+            float s = Mathf.Lerp(1.9f, 1f, p * p) + (p >= 1 ? 0.04f * Mathf.Sin(Mathf.Clamp01((age - 0.22f) / 0.16f) * Mathf.PI) : 0);
+            stamp.style.scale = new Scale(Vector2.one * s);
+            stamp.style.opacity = Mathf.Clamp01(p * 2.5f);
         }
     }
 }

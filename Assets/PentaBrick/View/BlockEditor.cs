@@ -15,7 +15,7 @@ namespace PentaBrick.View
         // 인덱스 = 색 번호 (명세서 5.8). 0번은 바닥 칸의 색.
         private static readonly Color32[] Palette =
         {
-            new Color32(0x3a, 0x3f, 0x4b, 255),
+            new Color32(0x8a, 0x9c, 0xa6, 255), // 바닥판: 조명을 받으면 한 톤 밝아지므로 용지보다 두 톤 진한 회청색이라야 배경과 구분된다
             new Color32(0xe5, 0x48, 0x4d, 255), // 빨강
             new Color32(0xf0, 0x8c, 0x2e, 255), // 주황
             new Color32(0xf2, 0xc9, 0x4c, 255), // 노랑
@@ -67,7 +67,7 @@ namespace PentaBrick.View
         {
             cam = Camera.main;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color32(0x10, 0x1c, 0x30, 255);
+            cam.backgroundColor = new Color32(0xe6, 0xec, 0xee, 255); // 배경 셰이더가 없을 때의 용지색
             blockMaterial = Resources.Load<Material>("Block");
             var backdropShader = Resources.Load<Shader>("ArcadeBackdrop");
             if (backdropShader != null)
@@ -154,9 +154,9 @@ namespace PentaBrick.View
             Physics.SyncTransforms(); // 새 블록의 충돌 위치를 바로 반영한다(안 하면 다음 물리 단계 전까지 클릭이 옛 위치에 맞을 수 있다)
         }
 
-        // 상한선 색: 흐릿한 하늘색. 반투명 안내선 셰이더가 없으면(로드 실패) 블록 머티리얼에 어두운 색으로 대신한다.
-        private static readonly Color GuideColor = new Color(0.55f, 0.82f, 0.92f, 0.22f);
-        private static readonly Color GuideFallbackColor = new Color(0.2f, 0.32f, 0.4f, 1);
+        // 상한선 색: 흐린 먹. 반투명 안내선 셰이더가 없으면(로드 실패) 블록 머티리얼에 옅은 회청색으로 대신한다.
+        private static readonly Color GuideColor = new Color(0.106f, 0.165f, 0.227f, 0.4f);
+        private static readonly Color GuideFallbackColor = new Color(0.55f, 0.62f, 0.67f, 1);
         private const float DashLength = 0.14f, DashGap = 0.11f, DashWidth = 0.016f;
         private Material guideMaterial;
 

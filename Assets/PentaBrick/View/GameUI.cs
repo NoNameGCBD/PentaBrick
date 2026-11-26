@@ -20,24 +20,27 @@ namespace PentaBrick.View
         private static readonly string[] ColorNames = { "", "빨강", "주황", "노랑", "초록", "파랑", "보라" };
         private static readonly Color32[] ColorValues =
         {
-            new Color32(0x1c, 0x1f, 0x26, 255), // 빈칸
+            new Color32(0xd9, 0xe3, 0xe7, 255), // 빈칸: 모눈 칸
             new Color32(0xe5, 0x48, 0x4d, 255), new Color32(0xf0, 0x8c, 0x2e, 255), new Color32(0xf2, 0xc9, 0x4c, 255),
             new Color32(0x3f, 0xb5, 0x6b, 255), new Color32(0x3b, 0x82, 0xf6, 255), new Color32(0x9b, 0x5d, 0xe5, 255),
         };
         private static readonly string[] ViewHints =
         {
-            "위에서 · 아래쪽이 앞", "앞에서", "뒤에서 · 좌우 반전", "왼쪽에서 · 오른쪽이 앞", "오른쪽에서 · 왼쪽이 앞",
+            "위에서 본 모습 · 아래쪽이 앞", "앞에서 본 모습", "뒤에서 본 모습 · 좌우가 반대", "왼쪽에서 본 모습 · 오른쪽이 앞", "오른쪽에서 본 모습 · 왼쪽이 앞",
         };
 
-        private static readonly Color PanelColor = new Color32(0x14, 0x23, 0x39, 250);
-        private static readonly Color PageColor = new Color32(0x0d, 0x16, 0x27, 255);
-        private static readonly Color CardColor = new Color32(0x1b, 0x2c, 0x43, 255);
-        private static readonly Color LineColor = new Color32(0x35, 0x4c, 0x66, 255);
-        private static readonly Color TextColor = new Color32(0xe8, 0xea, 0xee, 255);
-        private static readonly Color DimColor = new Color32(0x9a, 0xa0, 0xad, 255);
-        private static readonly Color GoodColor = new Color32(0x3f, 0xb5, 0x6b, 255);
-        private static readonly Color BadColor = new Color32(0xe5, 0x48, 0x4d, 255);
-        private static readonly Color SelectColor = new Color32(0x61, 0xd8, 0xe8, 255);
+        // 제도 용지: 밝은 모눈 용지 위에 먹선. 선택은 시안 대신 굵은 먹선이라 블록 여섯 색과 겹치지 않는다.
+        private static readonly Color PageColor = new Color32(0xe6, 0xec, 0xee, 255);  // 용지
+        private static readonly Color PanelColor = new Color32(0xf7, 0xf9, 0xf9, 255); // 도면 한 장
+        private static readonly Color CardColor = new Color32(0xff, 0xff, 0xff, 255);  // 버튼 면
+        private static readonly Color LineColor = new Color32(0xaf, 0xc0, 0xc8, 255);  // 연필선
+        private static readonly Color TextColor = new Color32(0x1b, 0x2a, 0x3a, 255);  // 먹
+        private static readonly Color DimColor = new Color32(0x5d, 0x6c, 0x79, 255);   // 연필 글씨
+        private static readonly Color GoodColor = new Color32(0x23, 0x87, 0x4b, 255);  // 글자로도 읽히는 초록
+        private static readonly Color BadColor = new Color32(0xc8, 0x34, 0x3a, 255);
+        private static readonly Color SelectColor = TextColor;
+        private static readonly Color GridMinor = new Color32(0xc9, 0xd7, 0xdc, 255);
+        private static readonly Color GridMajor = new Color32(0xb8, 0xca, 0xd1, 255);
 
         private BlockEditor editor;
         private GameState state;
@@ -136,7 +139,6 @@ namespace PentaBrick.View
             if (state != null) state.Changed -= OnStateChanged;
             tooltipTimer?.Pause();
             if (panelSettings != null) Destroy(panelSettings);
-            ReleaseArcadeTextures();
         }
 
         private void OnButtonPressed(IEventHandler target)
@@ -309,13 +311,16 @@ namespace PentaBrick.View
                 block.style.width = block.style.height = 46;
                 block.style.marginLeft = block.style.marginRight = 5;
                 block.style.backgroundColor = (Color)ColorValues[color];
-                block.style.borderTopLeftRadius = block.style.borderTopRightRadius =
-                    block.style.borderBottomLeftRadius = block.style.borderBottomRightRadius = 6;
+                Round(block, 6);
+                Border(block, TextColor, 2);
+                block.style.borderBottomWidth = 5;
                 block.style.opacity = 0;
                 blocks.Add(block);
                 introBlocks.Add(block);
             }
-            introTitle = Text(page, "PentaBrick", 64, true);
+            introTitle = Text(page, "PENTA BRICK", portrait ? 46 : 72, true);
+            UseFont(introTitle, "Fredoka-Static");
+            introTitle.AddToClassList("game-title");
             introTitle.style.unityTextAlign = TextAnchor.MiddleCenter;
             introSubtitle = Text(page, "다섯 방향의 평면도로 쌓는 공간 추론 퍼즐", 16, false, DimColor);
             introSubtitle.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -326,8 +331,9 @@ namespace PentaBrick.View
             introPress.style.left = introPress.style.right = 0;
             introPress.style.bottom = Length.Percent(20); // 화면 중하단
             introPress.style.unityTextAlign = TextAnchor.MiddleCenter;
-            introPress.style.fontSize = 18;
-            introPress.style.letterSpacing = 4;
+            introPress.style.fontSize = 16;
+            introPress.style.letterSpacing = 3;
+            UseFont(introPress, "SpaceGrotesk-Static");
             introPress.style.color = TextColor;
             page.Add(introPress);
             UpdateIntro();
@@ -504,7 +510,7 @@ namespace PentaBrick.View
             modalOverlay = modalBox = null; // 결과 팝업은 화면(게임) 안에서 만들어지므로 화면보다 먼저 비운다
             resultPopupShown = false;
             root.Clear();
-            confetti.Clear();
+            stamp = null;
             if (builtScreen != CurrentScreen)
             {
                 if (builtScreen != null) screenStart = Time.unscaledTime; // 처음 뜨는 화면은 바로 보인다
@@ -522,7 +528,7 @@ namespace PentaBrick.View
             root.Add(screenCover);
 
             if (utilityPopup != null && CurrentScreen == UiScreen.Game) BuildUtilityPopup();
-            if (menuOpen) BuildMenu();
+            if (menuOpen && !settingsOpen) BuildMenu(); // 설정은 일시정지 창을 대신한다: 두 창을 겹치면 뒤 창 가장자리가 삐져나온다
             if (settingsOpen) BuildSettings();
             if (codeOpen && CurrentScreen == UiScreen.DifficultySelect) BuildCodePopup();
             if (IsConfirming) BuildConfirm();
@@ -559,8 +565,8 @@ namespace PentaBrick.View
             tooltipLabel.style.position = Position.Absolute;
             tooltipLabel.style.display = DisplayStyle.None;
             tooltipLabel.style.fontSize = 12;
-            tooltipLabel.style.color = TextColor;
-            tooltipLabel.style.backgroundColor = new Color(0.06f, 0.07f, 0.09f, 0.95f);
+            tooltipLabel.style.color = PageColor;
+            tooltipLabel.style.backgroundColor = TextColor;
             tooltipLabel.style.paddingLeft = tooltipLabel.style.paddingRight = 8;
             tooltipLabel.style.paddingTop = tooltipLabel.style.paddingBottom = 4;
             tooltipLabel.style.borderTopLeftRadius = tooltipLabel.style.borderTopRightRadius = tooltipLabel.style.borderBottomLeftRadius = tooltipLabel.style.borderBottomRightRadius = 6;
@@ -650,7 +656,7 @@ namespace PentaBrick.View
             modalBox.style.scale = new Scale(Vector2.one * (0.94f + 0.06f * m) * pop);
             if (result && !state.Result.Correct)
                 modalBox.style.translate = new Translate(age < 0.55f ? Mathf.Sin(age * 68) * 12 * (1 - age / 0.55f) : 0, 0);
-            AnimateConfetti(age);
+            AnimateStamp(age);
         }
 
         /// <summary>화면 전체를 어둡게 덮고 가운데에 창을 띄운다. 창의 내용을 담을 상자를 돌려준다.</summary>
@@ -659,17 +665,15 @@ namespace PentaBrick.View
             var overlay = new VisualElement();
             overlay.style.position = Position.Absolute;
             overlay.style.left = overlay.style.top = overlay.style.right = overlay.style.bottom = 0;
-            overlay.style.backgroundColor = new Color(0, 0, 0, 0.6f);
+            overlay.style.backgroundColor = new Color(TextColor.r, TextColor.g, TextColor.b, 0.45f);
             overlay.style.alignItems = Align.Center;
             overlay.style.justifyContent = Justify.Center;
             root.Add(overlay);
 
             var box = new VisualElement();
             box.style.width = portrait ? Mathf.Min(width, PortraitWidth - 32) : width;
-            box.style.backgroundColor = PanelColor;
-            box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = 20;
-            box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = 16;
-            Glass(box);
+            box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = 22;
+            Sheet(box, true);
             overlay.Add(box);
             modalOverlay = overlay;
             modalBox = box;
@@ -699,13 +703,14 @@ namespace PentaBrick.View
             var button = new Button(onClick) { text = detail == "" ? title : $"{title}\n<size=12>{detail}</size>" };
             button.style.width = 240;
             button.style.height = detail == "" ? 52 : 64;
-            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 14;
-            button.style.fontSize = 20;
+            Round(button, 10);
+            button.style.fontSize = 19;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
-            button.style.marginBottom = 10;
+            button.style.marginBottom = 14;
             button.style.color = TextColor;
             button.style.backgroundColor = CardColor;
-            Border(button, LineColor, 1);
+            button.AddToClassList("tactile");
+            Bevel(button, CardColor);
             parent.Add(button);
             return button;
         }
@@ -733,10 +738,12 @@ namespace PentaBrick.View
         private static Button Btn(VisualElement parent, string text, Action onClick, bool selected = false)
         {
             var button = new Button(onClick) { text = text };
-            button.style.height = 28;
+            button.style.height = 32;
+            button.style.paddingLeft = button.style.paddingRight = 12;
             button.style.color = TextColor;
             button.style.backgroundColor = CardColor;
-            Border(button, selected ? SelectColor : LineColor, selected ? 2 : 1);
+            Round(button, 6);
+            Border(button, selected ? SelectColor : Ink(0.35f), selected ? 2 : 1);
             parent.Add(button);
             return button;
         }
@@ -754,8 +761,7 @@ namespace PentaBrick.View
             button.style.alignItems = Align.Center;
             button.style.justifyContent = Justify.Center;
             button.style.backgroundColor = CardColor;
-            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = size * 0.25f;
-            Border(button, LineColor, 1);
+            Round(button, size * 0.22f);
             button.Add(Icons.Make(icon, size * 0.5f, TextColor));
             Bevel(button, CardColor);
             parent.Add(button);
