@@ -470,6 +470,7 @@ namespace PentaBrick.View
             if (CurrentScreen == UiScreen.Main && Time.unscaledTime - mainStart < MainPopEnd) UpdateMainPop();
             if (CurrentScreen != UiScreen.Game) return;
             UpdateNotice();
+            if (tutorial != null) UpdateTutorialLayout();
             int seconds = (int)(state.ElapsedMs / 1000);
             timeLabel.text = $"{seconds / 60:00}:{seconds % 60:00}";
             if (state.Mode != null)

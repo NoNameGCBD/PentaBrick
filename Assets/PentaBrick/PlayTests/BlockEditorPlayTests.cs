@@ -987,8 +987,16 @@ namespace PentaBrick.PlayTests
             Assert.AreEqual(1, PlayerPrefs.GetInt(GameUI.TutorialSeenKey, 0), "튜토리얼을 시작하면 다시 묻지 않는다");
             Assert.AreEqual(1, CountLabels("튜토리얼 1 / 10"));
             Assert.IsTrue(editor.State.ShowMine, "튜토리얼에서는 내 모형 평면도를 보여 준다");
+            Assert.AreEqual(10, GameUI.TutorialMarks.Length, "단계마다 강조할 버튼 목록이 하나씩");
+            Assert.IsNull(root.Q("tutorial-marks"), "목표 단계는 가리킬 버튼이 없다");
+            var square = new Rect(0, 0, 100, 100);
+            Assert.AreEqual(new Vector2(10, 0), GameUI.RoundRectPoint(square, 10, 0f), "둘레는 위쪽 변 왼쪽 끝에서 시작");
+            Assert.AreEqual(new Vector2(90, 100), GameUI.RoundRectPoint(square, 10, 0.5f), "반 바퀴면 반대편");
 
             yield return ClickName("tutorial-next");
+            Assert.IsNotNull(ByName<VisualElement>("tutorial-marks"), "평면도 읽기: 평면도 패널에 동그라미");
+            yield return new WaitForSecondsRealtime(0.4f); // 동그라미가 한 바퀴 다 그려진 모습을 찍는다
+            yield return Save("ui-tutorial-marks.png");
             yield return ClickName("tutorial-next");
             Assert.AreEqual(1, CountLabels("블록 놓기"));
             Assert.AreEqual(1, CountLabels("▶ 직접 해 보세요"));
@@ -997,14 +1005,27 @@ namespace PentaBrick.PlayTests
             yield return ClickName("view-front");
             var expanded = ByName<VisualElement>("view-expanded").worldBound;
             card = ByName<VisualElement>("tutorial-card");
-            Assert.IsFalse(card.worldBound.Overlaps(expanded), "펼친 평면도와 안내 카드가 겹치지 않는다");
+            Assert.IsFalse(card.worldBound.Overlaps(expanded), $"펼친 평면도와 안내 카드가 겹치지 않는다 (카드 {card.worldBound}, 평면도 {expanded}, 화면 {root.worldBound}, 트레이 {ByName<VisualElement>("tray").worldBound})");
             Assert.IsFalse(card.worldBound.Overlaps(ByName<VisualElement>("tray").worldBound), "안내 카드가 트레이를 가리지 않는다");
+            yield return Save("ui-tutorial-below.png"); // 펼친 평면도를 피해 트레이 위로 내려간 카드
             yield return ClickName("view-front");
+            for (int i = 0; i < 4; i++) yield return null; // 다음 프레임에 재고, 그다음에 옮긴 배치가 그려진다
+            card = ByName<VisualElement>("tutorial-card");
+            Assert.Less(card.worldBound.center.y, root.worldBound.center.y, "평면도를 닫으면 모형을 덜 가리는 위쪽으로 돌아온다");
             yield return Save("ui-tutorial.png");
             editor.State.Place(0, 0);
             yield return null;
             yield return null;
             Assert.AreEqual(1, CountLabels("쌓기"), "블록을 놓으면 다음 단계로");
+
+            yield return Resize(400, 800); // 세로 화면: 평면도 줄과 트레이 사이에 카드
+            for (int i = 0; i < 3; i++) yield return null;
+            card = ByName<VisualElement>("tutorial-card");
+            Assert.IsFalse(card.worldBound.Overlaps(ByName<VisualElement>("blueprint-panel").worldBound), "세로: 평면도 줄을 가리지 않는다");
+            Assert.IsFalse(card.worldBound.Overlaps(ByName<VisualElement>("tray").worldBound), "세로: 트레이를 가리지 않는다");
+            Assert.IsFalse(card.worldBound.Overlaps(ByName<VisualElement>("layer-controls").worldBound), "세로: 층 선택 버튼이 카드를 덮지 않는다");
+            yield return Save("ui-portrait-tutorial.png");
+            yield return Resize(1280, 800);
 
             yield return ClickName("tutorial-stop");
             Assert.IsFalse(ui.InTutorial);

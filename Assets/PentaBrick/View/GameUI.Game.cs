@@ -14,14 +14,7 @@ namespace PentaBrick.View
         private void BuildTutorialCard()
         {
             var step = tutorial.Current;
-            // 3D 화면 위쪽 가운데. 평면도 카드를 펼쳤으면 그 아래로 내린다.
-            var holder = new VisualElement { pickingMode = PickingMode.Ignore };
-            holder.style.position = Position.Absolute;
-            holder.style.left = holder.style.right = 16;
-            holder.style.alignItems = Align.Center;
-            int expandedRows = expandedView == null ? 0 : state.Puzzle.Views[(int)expandedView.Value].GetLength(0);
-            holder.style.top = (portrait ? 308 : 126) + (expandedView == null ? 0 : 28 * expandedRows + 64);
-            center.Add(holder);
+            var holder = TutorialHolder(); // HUD 바로 아래 또는 트레이 바로 위: 덜 가리는 쪽(GameUI.Tutorial.cs)
             var card = new VisualElement { name = "tutorial-card" };
             card.style.width = Length.Percent(100);
             card.style.maxWidth = 420;
@@ -67,6 +60,7 @@ namespace PentaBrick.View
                 expandedView = null;
             }
             if (state.Revealed && editor.VisibleLayer >= 0) editor.SetVisibleLayer(-1);
+            tutorialHolder = tutorialMarks = null;
             center = new VisualElement { name = "scene-surface", pickingMode = PickingMode.Ignore };
             Stretch(center);
             root.Add(center);
@@ -76,6 +70,7 @@ namespace PentaBrick.View
             if (expandedView != null) BuildExpandedView(expandedView.Value);
             if (tutorial != null) BuildTutorialCard();
             if (!state.Revealed) BuildTray();
+            if (tutorial != null) BuildTutorialMarks(); // 트레이까지 만든 뒤: 동그라미가 버튼 위에 그려진다
             BuildNotice();
             if (state.Phase == Phase.Result) BuildResultPopup();
         }
@@ -207,6 +202,7 @@ namespace PentaBrick.View
             ToolButton(tools, "tool-place", Icon.Place, "놓기 (Q)", Tool.Place);
             ToolButton(tools, "tool-erase", Icon.Erase, "지우기: 위에 쌓인 블록까지 (E / 우클릭)", Tool.Erase);
             if (chips == null) chips = DockGroup(tray, "BLOCK INVENTORY");
+            chips.name = "palette"; // 튜토리얼이 색 칩 묶음에 동그라미를 친다
             for (int slot = 1; slot <= state.Puzzle.Palette.Length; slot++) ColorChip(chips, state.Puzzle.Palette[slot - 1], slot);
             var edit = DockGroup(tray, "EDIT & VIEW");
             IconButton(edit, "undo", Icon.Undo, "실행 취소 (Ctrl+Z)", state.Undo).SetEnabled(state.CanUndo);
