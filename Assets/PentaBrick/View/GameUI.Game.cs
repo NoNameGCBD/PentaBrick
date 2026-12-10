@@ -149,7 +149,7 @@ namespace PentaBrick.View
                     square.style.backgroundColor = (Color)ColorValues[view[r, c]];
                     Border(square, PanelColor, 1);
                     Round(square, cell >= 20 ? 4 : 2);
-                    if (view[r, c] != Colors.Empty) TileHighlight(square, cell);
+                    if (view[r, c] != Colors.Empty) ToyRim(square, ColorValues[view[r, c]], cell >= 20 ? 3 : 2);
                     row.Add(square);
                 }
             }
@@ -273,7 +273,7 @@ namespace PentaBrick.View
             button.style.flexShrink = 0; // 줄이 좁아도 44px 터치 크기를 지킨다
             button.style.marginLeft = button.style.marginRight = 4;
             button.style.fontSize = 15;
-            button.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Heavy(button);
             button.style.color = textColor;
             button.style.backgroundColor = background;
             Round(button, 10);
@@ -341,7 +341,7 @@ namespace PentaBrick.View
             if (good) Stamp(box, "STAGE CLEAR!", GoodColor);
             else Stamp(box, "TRY AGAIN", BadColor);
             Text(box, title, 18, true, accent);
-            if (!retry) UseFont(Text(box, points, 44, true), "SpaceGrotesk-Static");
+            if (!retry) UseFont(Text(box, points, 44, true), "Fredoka-Static");
             foreach (string note in notes)
             {
                 var label = Text(box, note, 12, false, DimColor);
@@ -456,7 +456,7 @@ namespace PentaBrick.View
             center.Add(holder);
             var label = new Label(notice) { name = "notice", pickingMode = PickingMode.Ignore };
             label.style.fontSize = 13;
-            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Heavy(label);
             label.style.color = PageColor;
             label.style.backgroundColor = TextColor;
             label.style.paddingLeft = label.style.paddingRight = 14;

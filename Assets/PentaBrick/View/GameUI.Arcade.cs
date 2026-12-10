@@ -25,8 +25,15 @@ namespace PentaBrick.View
             if (font == null) return;
             // 라틴 글꼴에 없는 글자(한글, ★)가 있으면 기본 글꼴을 둔다. WebGL에는 대신 그려 줄 OS 글꼴이 없어 빈 네모가 된다.
             // shortcut: 한글 음절과 ★만 본다, 다른 기호를 숫자 글꼴 라벨에 넣으면 여기에 추가
-            if (element is Label label && Array.Exists(label.text.ToCharArray(), c => c == '★' || (c >= '가' && c <= '힣'))) return;
+            if (name == "Fredoka-Static" && element is Label label && Array.Exists(label.text.ToCharArray(), c => c == '★' || (c >= '가' && c <= '힣'))) return;
             element.style.unityFontDefinition = FontDefinition.FromFont(font);
+        }
+
+        /// <summary>굵은 글씨: 가짜 굵게 대신 둥글고 두꺼운 주아체. 한글·영문·숫자·★ 모두 있다.</summary>
+        private static void Heavy(VisualElement element)
+        {
+            element.style.unityFontStyleAndWeight = FontStyle.Normal;
+            UseFont(element, "Jua-Regular");
         }
 
         private static Color Ink(float alpha) => new Color(TextColor.r, TextColor.g, TextColor.b, alpha);
@@ -94,7 +101,7 @@ namespace PentaBrick.View
             badge.style.fontSize = 9;
             badge.style.paddingLeft = badge.style.paddingRight = 4;
             Round(badge, 4);
-            UseFont(badge, "SpaceGrotesk-Static");
+            UseFont(badge, "Fredoka-Static");
             button.Add(badge);
         }
 
@@ -107,25 +114,14 @@ namespace PentaBrick.View
             badge.style.backgroundColor = color;
             badge.style.color = Color.white;
             badge.style.fontSize = 9;
-            badge.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Heavy(badge);
             badge.style.paddingLeft = badge.style.paddingRight = 4;
             Round(badge, 5);
             element.Add(badge);
         }
 
-        private static void TileHighlight(VisualElement square, int cell)
-        {
-            var shine = new VisualElement { pickingMode = PickingMode.Ignore };
-            shine.style.position = Position.Absolute;
-            shine.style.left = shine.style.right = 1;
-            shine.style.top = 1;
-            shine.style.height = Mathf.Max(1, cell * 0.12f);
-            shine.style.backgroundColor = new Color(1, 1, 1, 0.3f);
-            Round(shine, 2);
-            square.Add(shine);
-            square.style.borderBottomColor = new Color(0, 0, 0, 0.3f);
-            square.style.borderBottomWidth = cell >= 20 ? 3 : 2;
-        }
+        /// <summary>장난감 테두리(3D 블록의 ToyBlock 셰이더와 같은 모양): 같은 색을 진하게 한 테두리를 사방에 같은 굵기로.</summary>
+        private static void ToyRim(VisualElement element, Color color, int width) => Border(element, Color.Lerp(color, Color.black, 0.45f), width);
 
         private VisualElement DockGroup(VisualElement parent, string caption, bool fullRow = false)
         {
@@ -180,17 +176,17 @@ namespace PentaBrick.View
             if (portrait) name.style.flexGrow = 1;
             string[] title = PuzzleTitle();
             Text(name, title[0], 13, true);
-            if (title[1] != "") UseFont(Text(name, title[1], 11, false, DimColor), "SpaceGrotesk-Static");
+            if (title[1] != "") UseFont(Text(name, title[1], 11, false, DimColor), "Fredoka-Static");
             var clock = Cell();
             clock.style.alignItems = Align.Center;
             timeLabel = Text(clock, "00:00", portrait ? 18 : 22, true);
             timeLabel.name = "timer";
-            UseFont(timeLabel, "SpaceGrotesk-Static");
+            UseFont(timeLabel, "Fredoka-Static");
             var points = Cell(true);
             points.style.alignItems = Align.Center;
             var score = Text(points, $"★ {state.Score}", 15, true);
             score.name = "score";
-            UseFont(score, "SpaceGrotesk-Static");
+            UseFont(score, "Fredoka-Static");
 
             var tools = Row(hud);
             tools.style.marginTop = 10;
@@ -248,7 +244,7 @@ namespace PentaBrick.View
                 button.style.height = 40;
                 button.style.marginLeft = button.style.marginRight = 0;
                 button.style.marginTop = button.style.marginBottom = 2;
-                button.style.unityFontStyleAndWeight = FontStyle.Bold;
+                Heavy(button);
                 Round(button, 6);
                 Border(button, Ink(0.25f), 1);
                 if (layer < 0) { button.style.marginTop = 8; }
@@ -331,10 +327,10 @@ namespace PentaBrick.View
             }
             var number = (Label)tile[1];
             number.name = "block-total";
-            UseFont(number, "SpaceGrotesk-Static");
+            UseFont(number, "Fredoka-Static");
             var counter = (Label)tile[2];
             counter.name = "block-counter";
-            UseFont(counter, "SpaceGrotesk-Static");
+            UseFont(counter, "Fredoka-Static");
         }
 
         private readonly Label[] gridDirectionLabels = new Label[4];
@@ -354,7 +350,7 @@ namespace PentaBrick.View
                 label.style.paddingLeft = label.style.paddingRight = 7;
                 label.style.height = 22;
                 label.style.fontSize = 11;
-                label.style.unityFontStyleAndWeight = FontStyle.Bold;
+                Heavy(label);
                 label.style.unityTextAlign = TextAnchor.MiddleCenter;
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
                 label.style.color = i == 0 ? PageColor : TextColor; // 앞은 기준이라 먹으로 칠한다
@@ -425,7 +421,7 @@ namespace PentaBrick.View
             }
             else if (utilityPopup == "share")
             {
-                UseFont(Text(box, state.Puzzle.Id, 26, true), "SpaceGrotesk-Static");
+                UseFont(Text(box, state.Puzzle.Id, 26, true), "Fredoka-Static");
                 box[box.childCount - 1].style.marginTop = 16;
                 box[box.childCount - 1].style.marginBottom = 12;
                 if (state.Mode != null) TrayButton(box, "utility-copy", string.IsNullOrEmpty(Application.absoluteURL) ? "문제 코드 복사" : "링크 복사", CopyShare, SelectColor, PageColor);
@@ -453,7 +449,7 @@ namespace PentaBrick.View
             badge.style.backgroundColor = TextColor;
             badge.style.marginRight = 12;
             Round(badge, 12);
-            UseFont(badge, "SpaceGrotesk-Static");
+            UseFont(badge, "Fredoka-Static");
             var body = new VisualElement();
             body.style.flexShrink = 1;
             row.Add(body);
@@ -471,7 +467,7 @@ namespace PentaBrick.View
             parent.Add(stat);
             Text(stat, label, 11, false, DimColor);
             var number = Text(stat, value, 22, true, TextColor);
-            UseFont(number, "SpaceGrotesk-Static");
+            UseFont(number, "Fredoka-Static");
         }
 
         private Label stamp; // 결과 도장: 창이 뜰 때 크게 내려와 찍힌다

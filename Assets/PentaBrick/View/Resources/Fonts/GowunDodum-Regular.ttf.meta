@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: c199397c952494f3b8cd61d86583d619
+guid: 4ed7a57f9919645d2ba5970cc518bde4
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Pretendard
+  - Gowun Dodum
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

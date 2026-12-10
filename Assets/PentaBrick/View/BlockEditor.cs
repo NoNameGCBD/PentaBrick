@@ -15,7 +15,7 @@ namespace PentaBrick.View
         // 인덱스 = 색 번호 (명세서 5.8). 0번은 바닥 칸의 색.
         private static readonly Color32[] Palette =
         {
-            new Color32(0x8a, 0x9c, 0xa6, 255), // 바닥판: 조명을 받으면 한 톤 밝아지므로 용지보다 두 톤 진한 회청색이라야 배경과 구분된다
+            new Color32(0xb8, 0xc7, 0xce, 255), // 바닥판: 조명 없는 단색이라 용지보다 한 톤 진한 회청색이면 배경과 구분된다
             new Color32(0xe5, 0x48, 0x4d, 255), // 빨강
             new Color32(0xf0, 0x8c, 0x2e, 255), // 주황
             new Color32(0xf2, 0xc9, 0x4c, 255), // 노랑

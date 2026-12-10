@@ -118,8 +118,8 @@ namespace PentaBrick.View
             root.RegisterCallback<ClickEvent>(e => OnButtonPressed(e.target), TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationSubmitEvent>(e => OnButtonPressed(e.target), TrickleDown.TrickleDown);
             root.style.fontSize = 13;
-            // 모든 빌드에 같은 한글 글꼴(Noto Sans KR, OFL: Resources/Fonts/NotoSansKR-OFL.txt). 굵은 글씨는 Unity가 굵게 그린다.
-            root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("Fonts/Pretendard-Regular") ?? Resources.Load<Font>("Fonts/NotoSansKR-Regular"));
+            // 본문은 끝이 둥근 고운돋움, 굵은 글씨는 주아(Heavy), 숫자는 Fredoka. 모두 OFL, 라이선스는 Resources/Fonts에.
+            UseFont(root, "GowunDodum-Regular");
             AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
             WindowMode.ApplySaved(); // PC: 전체화면이 기본, 설정에서 창모드로 바꿀 수 있다
 
@@ -312,8 +312,7 @@ namespace PentaBrick.View
                 block.style.marginLeft = block.style.marginRight = 5;
                 block.style.backgroundColor = (Color)ColorValues[color];
                 Round(block, 6);
-                Border(block, TextColor, 2);
-                block.style.borderBottomWidth = 5;
+                ToyRim(block, ColorValues[color], 6);
                 block.style.opacity = 0;
                 blocks.Add(block);
                 introBlocks.Add(block);
@@ -333,7 +332,7 @@ namespace PentaBrick.View
             introPress.style.unityTextAlign = TextAnchor.MiddleCenter;
             introPress.style.fontSize = 16;
             introPress.style.letterSpacing = 3;
-            UseFont(introPress, "SpaceGrotesk-Static");
+            UseFont(introPress, "Fredoka-Static");
             introPress.style.color = TextColor;
             page.Add(introPress);
             UpdateIntro();
@@ -706,7 +705,7 @@ namespace PentaBrick.View
             button.style.height = detail == "" ? 52 : 64;
             Round(button, 10);
             button.style.fontSize = 19;
-            button.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Heavy(button);
             button.style.marginBottom = 14;
             button.style.color = TextColor;
             button.style.backgroundColor = CardColor;
@@ -730,7 +729,7 @@ namespace PentaBrick.View
             var label = new Label(text);
             label.style.fontSize = size;
             label.style.whiteSpace = WhiteSpace.Normal;
-            if (bold) label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            if (bold) Heavy(label);
             if (color != null) label.style.color = color.Value;
             parent.Add(label);
             return label;

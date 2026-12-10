@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 9d9b6dd5711c74da6a100acb971b3771
+guid: 9afed5b10c5174a6fbb1f735878f1d58
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Space Grotesk
+  - Jua
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

@@ -132,7 +132,7 @@ namespace PentaBrick.View
             button.style.height = 42;
             button.style.alignSelf = Align.Stretch;
             button.style.fontSize = 15;
-            button.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Heavy(button);
             Round(button, 8);
             button.AddToClassList("tactile");
             Bevel(button, CardColor);
@@ -216,7 +216,7 @@ namespace PentaBrick.View
             play.name = "main-play";
             Primary(play);
             BigButton(page, "튜토리얼", "", StartTutorial).name = "main-tutorial";
-            if (state.Score != 0) UseFont(Text(page, $"★ {state.Score}", 16, true, TextColor), "SpaceGrotesk-Static");
+            if (state.Score != 0) UseFont(Text(page, $"★ {state.Score}", 16, true, TextColor), "Fredoka-Static");
             UpdateMainPop(); // 다시 그려도 등장 효과가 진행 중이던 모습에서 이어진다
         }
 
@@ -280,7 +280,7 @@ namespace PentaBrick.View
             tile.style.width = 140;
             tile.style.height = 168;
             tile.style.marginLeft = tile.style.marginRight = tile.style.marginTop = tile.style.marginBottom = 8;
-            tile.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Heavy(tile);
             tile.style.color = TextColor;
             tile.style.backgroundColor = CardColor;
             tile.AddToClassList("tactile");

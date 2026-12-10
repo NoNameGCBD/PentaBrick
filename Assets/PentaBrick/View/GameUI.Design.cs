@@ -75,17 +75,7 @@ namespace PentaBrick.View
                 block.style.marginBottom = (2 - Mathf.Abs(i - 2)) * size * 0.25f;
                 block.style.backgroundColor = color;
                 Round(block, 8);
-                // 윗면은 밝게, 아랫면은 어둡게 해서 입체감을 준다.
-                Border(block, TextColor, 2);
-                block.style.borderBottomWidth = 6; // 아랫면은 먹으로 두껍게: 버튼의 단단한 그림자와 같은 말투
-                var shine = new VisualElement { pickingMode = PickingMode.Ignore };
-                shine.style.position = Position.Absolute;
-                shine.style.left = shine.style.right = 4;
-                shine.style.top = 3;
-                shine.style.height = 4;
-                shine.style.backgroundColor = new Color(1, 1, 1, 0.45f);
-                Round(shine, 2);
-                block.Add(shine);
+                ToyRim(block, color, portrait ? 4 : 5);
                 row.Add(block);
                 mainBlocks.Add(block);
             }
