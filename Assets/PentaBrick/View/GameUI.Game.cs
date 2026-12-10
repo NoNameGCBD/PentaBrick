@@ -217,8 +217,8 @@ namespace PentaBrick.View
             impossible.style.marginRight = 8;
             impossible.SetEnabled(playing);
             // 비활성일 때 먹 바탕을 흐리면 회색 판에 흰 글자가 되어 읽히지 않는다: 불가능 버튼처럼 흰 바탕으로 흐린다.
-            var submit = state.CanSubmit ? TrayButton(judge, "submit", "정답 확인", state.Submit, SelectColor, PageColor)
-                : TrayButton(judge, "submit", "정답 확인", state.Submit, CardColor, TextColor);
+            var submit = state.CanSubmit ? TrayButton(judge, "submit", "정답 제출", state.Submit, SelectColor, PageColor)
+                : TrayButton(judge, "submit", "정답 제출", state.Submit, CardColor, TextColor);
             submit.AddToClassList("arcade-submit");
             submit.tooltip = "지금 모형을 제출 (정답 +1, 오답은 감점 없이 다시 도전)";
             submit.style.minWidth = portrait ? 124 : 144;
